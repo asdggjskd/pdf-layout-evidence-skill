@@ -1,17 +1,17 @@
 {
   "schema_version": "pdf-layout-monitoring-summary/v1",
   "challenge_id": "product-arena-08-3027d350",
-  "generated_at": "2026-11-30T21:58:37Z",
+  "generated_at": "2026-11-30T23:18:30Z",
   "target_score": 70.0,
   "target_reached": false,
   "best_valid_score": 71.6667,
   "best_attempt_id": 126595,
   "latest_attempt_id": 130855,
-  "latest_status": "submitted",
+  "latest_status": "pending_review",
   "latest_score": null,
-  "monitoring_stopped": false,
-  "stop_reason": null,
-  "next_candidate": "No further candidates: attempt 130855 is the third/final new attempt and an infrastructure retry of unscored attempt 130709",
+  "monitoring_stopped": true,
+  "stop_reason": "Third/final attempt 130855 reached execStatus=failed, status=pending_review, JudgeUnavailable/evaluation_error at 2026-11-30T23:18:22Z; harbor_score=null and scoreIsFinal=false. All three new attempts are used; no valid v5.0 score exists and no further submission is allowed.",
+  "next_candidate": "None: submission budget exhausted; preserve v5.0 failure evidence and historical v2.3 rollback archive",
   "current_session": {
     "date": "2026-11-30",
     "maximum_new_attempts": 3,
@@ -21,17 +21,18 @@
     "current_job_id": 102803,
     "current_arm_bundle_sha256": "98922d1d66c86dd0ea08332b6fd5734f2b903326e8e7694be969d1674bbdcc4f",
     "current_score_is_final": false,
-    "current_finished_update": null,
+    "current_finished_update": "2026-11-30T23:18:22Z",
     "v2_3_rollback_resource_sha256": "5fcc24bdc55a093c5894e8b93e29ca922b587ebfa1e6820de911e2d086d26f5c",
     "v4_0_resource_sha256": "a9be981f707d06932bb0eae88e2257be7b8e84aaf635c52932415c25c92ca898",
     "v5_0_resource_sha256": "e0d5cc151ee7bb4d18a805937adb6427193dcf78ebfd73ccb27958e258c8b106",
     "v5_0_public_runtime_commit": "e7fd54cd9f634ab728b72dd8edbeff2149c353de",
     "v5_0_final_arm_sha256": "98922d1d66c86dd0ea08332b6fd5734f2b903326e8e7694be969d1674bbdcc4f",
     "v5_0_official_preflight": "dry_run; bundle_warnings=[]; offline audit valid; no attempt created at preflight",
+    "v5_0_final_status": "build/v5.0-final-status.json; attempts 130709 and 130855 both JudgeUnavailable, harbor_score=null, scoreIsFinal=false",
     "local_regressions": "v5.0 12/12 passed; exact ZIP independently executed with strict evidence, region and public-paper checks; build/v5.0-independent-validation.json",
     "publication_status": "v5.0 public runtime commit e7fd54cd9f634ab728b72dd8edbeff2149c353de; all six main raw files anonymously matched resource SHA-256",
-    "submission_status": "Attempt 130709 failed non-final with JudgeUnavailable; final infrastructure retry 130855 / job 102803 queued at 2026-11-30T21:58:37Z; no new attempts remain",
-    "next_action": "Poll only attempt 130855 until genuine final scoring or explicit terminal error; never create or re-upload another attempt"
+    "submission_status": "Final attempt 130855 / job 102803 failed non-final with JudgeUnavailable at 2026-11-30T23:18:22Z; no v5.0 score; all three new attempts used",
+    "next_action": "Stop: no further monitoring, submissions or uploads; preserve build/v5.0-final-status.json and the historical v2.3 rollback archive"
   },
   "attempts": [
     {
@@ -202,11 +203,15 @@
       "resource_sha256": "e0d5cc151ee7bb4d18a805937adb6427193dcf78ebfd73ccb27958e258c8b106",
       "bundle_sha256": "98922d1d66c86dd0ea08332b6fd5734f2b903326e8e7694be969d1674bbdcc4f",
       "native_trace_sha256": "2aa82c52c208f87e139a3ad267fb228f90d450dda206281953b9082456a335b7",
-      "status": "submitted",
+      "status": "pending_review",
+      "execStatus": "failed",
+      "harbor_status": "evaluation_error",
+      "failure": "JudgeUnavailable",
       "score": null,
       "created_at": "2026-11-30T21:58:37Z",
+      "updated_at": "2026-11-30T23:18:22Z",
       "score_is_final": false,
-      "decision": "third_and_final_new_attempt; monitor_to_genuine_final"
+      "decision": "terminal_non_scored_infrastructure_failure; submission budget exhausted; stop"
     }
   ],
   "rules": [
