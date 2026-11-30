@@ -1,0 +1,12 @@
+{
+  "attempt_id": 130709,
+  "job_id": 102676,
+  "operation": "same_attempt_bundle_reupload_after_JudgeUnavailable",
+  "bundle_sha256": "98922d1d66c86dd0ea08332b6fd5734f2b903326e8e7694be969d1674bbdcc4f",
+  "bundle_bytes": 375830,
+  "worker_response_status": "evaluation_failed",
+  "new_attempt_created": false,
+  "score_is_final": false,
+  "interpretation": "The existing-attempt upload endpoint did not requeue the terminally failed evaluation; it returned the existing evaluation_failed state.",
+  "next_decision": "Use the third and final self-imposed new attempt only as an infrastructure retry of the unscored frozen v5.0 candidate, not as score-variance gambling."
+}

@@ -1,0 +1,40 @@
+{
+  "attempt_id": 130709,
+  "job_id": 102676,
+  "observed_at": "2026-11-30T21:55:19Z",
+  "updated_at": "2026-11-30T21:55:16Z",
+  "status": "pending_review",
+  "execStatus": "failed",
+  "scoring_state": "failed",
+  "score": 0,
+  "score_display": null,
+  "scoreIsFinal": false,
+  "resultsJson": {
+    "final_score": null,
+    "harbor_errors": 0,
+    "harbor_reward": null,
+    "harbor_score": null,
+    "harbor_status": "evaluation_error",
+    "non_scored_subtype": "evaluation_error",
+    "score_is_final": false,
+    "scored_by": "playground-worker/harbor-lbg"
+  },
+  "verifier": {
+    "failure": "JudgeUnavailable",
+    "return_code": 1,
+    "timed_out": false
+  },
+  "canonical_ingress": {
+    "copied": true,
+    "files": 6,
+    "submission_sha256": "0a9fcd6e400171ff92d4cddc8eb4bc5024211957bdef816bbc6ef13e34ebf914",
+    "note": "Canonical extracted submission hash, distinct from the uploaded ARM ZIP hash."
+  },
+  "monitoring": {
+    "polls": 358,
+    "approximate_duration": "4h39m",
+    "first_poll_about": "2026-11-30T17:16:22Z",
+    "terminal_observation": "2026-11-30T21:55:19Z"
+  },
+  "decision": "Infrastructure failure, not a valid score. Re-upload the identical frozen bundle only to the same attempt 130709; do not create a new attempt."
+}

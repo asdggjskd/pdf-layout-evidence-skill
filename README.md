@@ -50,7 +50,7 @@ python3 tests/benchmark.py
 - `v3.1-front-matter-boundary`：attempt `126948` 正式得分 **66.3333/100**，相对最佳下降 5.3334，已回滚。该最终实验修复了合成页摘要后正文误标，真实 BERT 首页角色保持不变，但仍未提高平台总分。按用户要求，此后只重提最高分 v2.3，不再开发新变体。
 - `final-resubmit-v2.3`：attempt `127098` 的公开 API 现已返回 **65.6667/100**；此前记录的最后已知 `queued` 已由此真实终态替代。该结果说明相同 bundle 不保证复现 71.6667，不据此推断具体评分维度。
 - `v4.0-touching-glyph-reconstruction`：attempt `129821` 已于 2026-11-30T15:34:34Z 获得最终成绩 **60.6667/100**（`scoreIsFinal=true`）。本轮第 1/3 次新提交未达 70 分，保留完整包与轨迹，下一候选进行实质性功能修改；平台未提供案例级或维度级反馈，不能据此把差值归因于字形重建。
-- `v5.0-layout-table-evidence`：实质性替代候选，修复数值表格误分类并新增连续阅读视图、续表/补充行、混合页 OCR 隔离、区域核验和证据审计。12/12 回归、公开论文对照及最终 ZIP 独立执行均通过；运行版本公开 commit 为 `e7fd54cd9f634ab728b72dd8edbeff2149c353de`，六个远端运行文件已匿名核验哈希。最终 ARM SHA-256 为 `98922d1d66c86dd0ea08332b6fd5734f2b903326e8e7694be969d1674bbdcc4f`，离线审计与官方 preflight 均通过。已于 2026-11-30T17:11:41Z 创建 attempt `130709`、job `102676`（本轮第 2/3 次），初始状态 `queued`；最终成绩以账本后续真实终态为准。
+- `v5.0-layout-table-evidence`：实质性替代候选，修复数值表格误分类并新增连续阅读视图、续表/补充行、混合页 OCR 隔离、区域核验和证据审计。12/12 回归、公开论文对照及最终 ZIP 独立执行均通过；运行版本公开 commit 为 `e7fd54cd9f634ab728b72dd8edbeff2149c353de`，六个远端运行文件已匿名核验哈希。最终 ARM SHA-256 为 `98922d1d66c86dd0ea08332b6fd5734f2b903326e8e7694be969d1674bbdcc4f`，离线审计与官方 preflight 均通过。第 2/3 次 attempt `130709` 于 2026-11-30T21:55:16Z 因 `JudgeUnavailable/evaluation_error` 非终态失败，未产生分数；同 attempt 重传不能重新排队。第 3/3 次 attempt `130855`、job `102803` 于 2026-11-30T21:58:37Z 作为无分数故障恢复创建，初始 `queued`；此后不再创建提交，最终成绩以账本真实终态为准。
 
 当前最佳回退资源为 `build/v2.3-attempt-126595.zip`，SHA-256 为 `5fcc24bdc55a093c5894e8b93e29ca922b587ebfa1e6820de911e2d086d26f5c`，与 attempt `126595` 的保存包逐字节一致。后续候选单独冻结，低于最佳时恢复该回退点；完整版本、轨迹和监控记录见 `SUBMISSION_LEDGER.md` 与 `monitoring_summary.json`。
 
