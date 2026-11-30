@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "2.0"
 SECTION_WORDS = {
     "abstract", "introduction", "background", "methods", "method", "materials and methods",
     "results", "discussion", "conclusion", "conclusions", "references", "acknowledgments",
@@ -30,7 +30,12 @@ SECTION_WORDS = {
     "摘要", "引言", "方法", "结果", "讨论", "结论", "参考文献", "致谢", "附录", "相关工作",
     "实验", "实验设置", "评估", "分析", "局限性",
 }
-CAPTION_RE = re.compile(r"^\s*(figure|fig\.?|table|图|表)\s*([A-Za-z]?\d+[A-Za-z]?|[IVX]+)\b", re.I)
+CAPTION_RE = re.compile(
+    r"^\s*(figure|fig\.?|table|tab\.?|图|表)\s*"
+    r"([A-Za-z]?\d+(?:[.\-]\d+)*[A-Za-z]?|[IVX]+)(?=$|[^A-Za-z0-9])",
+    re.I,
+)
+ABSTRACT_START_RE = re.compile(r"^\s*(?:abstract\b|摘要\s*[:：]?)", re.I)
 EQUATION_LABEL_RE = re.compile(r"(?:\(([0-9]+(?:[.=-][0-9]+)*[A-Za-z]?)\)|\[([0-9]+(?:\.[0-9]+)*)\])\s*$")
 SECTION_NUMBER_RE = re.compile(r"^\s*(\d+(?:\.\d+)*)(?:\)|\s+)\s*\S")
 ROMAN_SECTION_RE = re.compile(r"^\s*([IVX]+)[.)]\s+\S")
@@ -115,8 +120,10 @@ def parse_bbox_xhtml(path: Path) -> list[dict[str, Any]]:
             "blocks": [],
             "native_block_order": [],
             "reading_order": [],
+            "ordering_trace": [],
             "peripheral_blocks": [],
             "ocr": {"status": "not_requested"},
+            "ocr_blocks": [],
         }
         for native_index, block_node in enumerate(descendants(page_node, "block")):
             lines: list[dict[str, Any]] = []
@@ -238,6 +245,53 @@ def repair_touching_words(pages: list[dict[str, Any]], plain_text: str,
     return repairs
 
 
+def add_continuous_text(pages: list[dict[str, Any]], plain_text: str) -> list[dict[str, Any]]:
+    """Add a line-joined reading view without changing raw block text.
+
+    End-of-line hyphens are removed or retained only when the complete joined token
+    occurs in the same PDF's plain text layer. Every non-default join is recorded.
+    """
+    plain_tokens = {unicodedata.normalize("NFKC", token) for token in plain_text.split() if token.strip()}
+    joins: list[dict[str, Any]] = []
+    for page in pages:
+        for block in page["blocks"]:
+            lines = [line["text"] for line in block["lines"]]
+            if not lines:
+                block["continuous_text"] = ""
+                continue
+            continuous = lines[0]
+            for line_index, remaining in enumerate(lines[1:], start=1):
+                left_match = re.search(r"(\S+)-$", continuous)
+                right_match = re.match(r"(\S+)", remaining)
+                if left_match and right_match and plain_tokens:
+                    left_token = left_match.group(1)
+                    right_token = right_match.group(1)
+                    removed = left_token + right_token
+                    retained = left_token + "-" + right_token
+                    normalized_removed = unicodedata.normalize("NFKC", removed)
+                    normalized_retained = unicodedata.normalize("NFKC", retained)
+                    selected = None
+                    hyphen_removed = False
+                    if any(character.isalpha() for character in removed) and normalized_removed in plain_tokens:
+                        selected = removed
+                        hyphen_removed = True
+                    elif any(character.isalpha() for character in retained) and normalized_retained in plain_tokens:
+                        selected = retained
+                    if selected is not None:
+                        continuous = continuous[:left_match.start()] + selected + remaining[right_match.end():]
+                        joins.append({"page": page["page"], "block_id": block["id"],
+                                      "line_index": line_index, "raw_left": left_match.group(0),
+                                      "raw_right": right_token, "text": selected,
+                                      "hyphen_removed": hyphen_removed,
+                                      "confirmation": "joined token occurs in the same PDF's plain pdftotext output"})
+                        continue
+                continuous += " " + remaining
+            block["continuous_text"] = continuous
+            if joins and joins[-1].get("block_id") == block["id"]:
+                block["line_joining_review"] = "continuous_text is a line-joined candidate; text retains the original line breaks."
+    return joins
+
+
 def mark_repeated_periphery(pages: list[dict[str, Any]]) -> None:
     occurrences: dict[str, list[tuple[dict[str, Any], str]]] = {}
     threshold = max(2, math.ceil(len(pages) * 0.45))
@@ -289,7 +343,8 @@ def vertical_gutter(blocks: list[dict[str, Any]], width: float) -> tuple[float, 
     return max(central, key=lambda gap: gap[1] - gap[0])
 
 
-def order_band(blocks: list[dict[str, Any]], width: float) -> list[dict[str, Any]]:
+def order_band(blocks: list[dict[str, Any]], width: float,
+               trace: list[dict[str, Any]] | None = None, depth: int = 0) -> list[dict[str, Any]]:
     if len(blocks) < 2:
         return blocks[:]
     gutter = vertical_gutter(blocks, width)
@@ -298,8 +353,18 @@ def order_band(blocks: list[dict[str, Any]], width: float) -> list[dict[str, Any
         left = [b for b in blocks if (b["bbox"][0] + b["bbox"][2]) / 2 < middle]
         right = [b for b in blocks if (b["bbox"][0] + b["bbox"][2]) / 2 >= middle]
         if left and right and not any(b["bbox"][0] < gutter[1] and b["bbox"][2] > gutter[0] for b in blocks):
-            return order_band(left, width) + order_band(right, width)
-    return sorted(blocks, key=lambda b: (round(b["bbox"][1], 1), b["bbox"][0], b["native_index"]))
+            if trace is not None:
+                trace.append({"operation": "vertical_cut", "depth": depth,
+                              "gutter": [round(gutter[0], 3), round(gutter[1], 3)],
+                              "left_block_ids": [b["id"] for b in left],
+                              "right_block_ids": [b["id"] for b in right]})
+            return (order_band(left, width, trace, depth + 1)
+                    + order_band(right, width, trace, depth + 1))
+    ordered = sorted(blocks, key=lambda b: (round(b["bbox"][1], 1), b["bbox"][0], b["native_index"]))
+    if trace is not None:
+        trace.append({"operation": "top_left_fallback", "depth": depth,
+                      "block_ids": [b["id"] for b in ordered]})
+    return ordered
 
 
 def merge_heading_parts(page: dict[str, Any]) -> None:
@@ -329,6 +394,7 @@ def merge_heading_parts(page: dict[str, Any]) -> None:
         merged_title = re.sub(r"\s+", " ", title["text"]).strip()
         number["merged_from"] = [number["id"], title["id"]]
         number["text"] = f"{flat} {merged_title}"
+        number["continuous_text"] = number["text"]
         number["bbox"] = union_bbox([number["bbox"], title["bbox"]])
         number["source"]["bbox"] = number["bbox"]
         number["source"]["merged_native_block_ids"] = number["merged_from"]
@@ -340,26 +406,38 @@ def order_page_blocks(page: dict[str, Any]) -> None:
     blocks = [b for b in page["blocks"] if b["kind"] not in {"header", "footer", "merged_part"}]
     width = page["width"]
     spanning = [b for b in blocks if is_spanning(b, width)]
+    trace: list[dict[str, Any]] = []
     if not blocks:
         ordered: list[dict[str, Any]] = []
-    elif not spanning or len(spanning) >= len(blocks) * 0.6:
-        ordered = order_band(blocks, width)
+    elif not spanning:
+        ordered = order_band(blocks, width, trace)
     else:
-        remaining = blocks[:]
-        bands: list[list[dict[str, Any]]] = []
-        for span in sorted(spanning, key=lambda b: (b["bbox"][1], b["bbox"][0])):
-            before = [b for b in remaining if b is not span and b["bbox"][1] < span["bbox"][1] - 1]
-            overlapping = [b for b in remaining if b is not span and b not in before
-                           and b["bbox"][1] < span["bbox"][3] and b["bbox"][3] > span["bbox"][1]]
-            if before:
-                bands.append(before)
-            bands.append(overlapping + [span])
-            remaining = [b for b in remaining if b is not span and b not in before and b not in overlapping]
-        if remaining:
-            bands.append(remaining)
+        # A block starting above a wide heading can vertically overlap it. Assigning
+        # regular blocks by their vertical centers avoids both premature "before"
+        # bands and duplicate membership in an overlap band.
+        regular = [b for b in blocks if b not in spanning]
+        spans = sorted(spanning, key=lambda b: ((b["bbox"][1] + b["bbox"][3]) / 2, b["bbox"][0]))
         ordered = []
-        for band in bands:
-            ordered.extend(order_band(band, width))
+        previous_y = float("-inf")
+        for span in spans:
+            span_y = (span["bbox"][1] + span["bbox"][3]) / 2
+            band = [b for b in regular
+                    if previous_y <= (b["bbox"][1] + b["bbox"][3]) / 2 < span_y]
+            if band:
+                trace.append({"operation": "horizontal_band", "before_spanning_block": span["id"],
+                              "block_ids": [b["id"] for b in band]})
+                ordered.extend(order_band(band, width, trace))
+            ordered.append(span)
+            trace.append({"operation": "spanning_block", "block_id": span["id"],
+                          "center_y": round(span_y, 3)})
+            previous_y = span_y
+        tail = [b for b in regular if (b["bbox"][1] + b["bbox"][3]) / 2 >= previous_y]
+        if tail:
+            trace.append({"operation": "horizontal_band", "before_spanning_block": None,
+                          "block_ids": [b["id"] for b in tail]})
+            ordered.extend(order_band(tail, width, trace))
+    if len(ordered) != len(blocks) or {b["id"] for b in ordered} != {b["id"] for b in blocks}:
+        raise RuntimeError(f"Internal ordering invariant failed on page {page['page']}")
     for index, block in enumerate(ordered):
         block["reading_index"] = index
         if is_spanning(block, width):
@@ -369,6 +447,7 @@ def order_page_blocks(page: dict[str, Any]) -> None:
         else:
             block["column"] = "right"
     page["reading_order"] = [b["id"] for b in ordered]
+    page["ordering_trace"] = trace
 
 
 def classify_blocks(page: dict[str, Any], in_references: bool = False) -> bool:
@@ -381,8 +460,11 @@ def classify_blocks(page: dict[str, Any], in_references: bool = False) -> bool:
         line_count = len(block["lines"])
         numbered = SECTION_NUMBER_RE.match(flat)
         roman = ROMAN_SECTION_RE.match(flat)
+        numbered_title_has_text = bool(
+            numbered and re.search(r"[A-Za-z\u3400-\u9fff]", flat[numbered.end(1):])
+        )
         if (line_count <= 3 and len(flat) <= 180 and block["bbox"][1] < page["height"] * 0.80
-                and (numbered or roman or lower in SECTION_WORDS)):
+                and ((numbered and numbered_title_has_text) or roman or lower in SECTION_WORDS)):
             block["kind"] = "heading"
             if numbered:
                 block["section_level"] = numbered.group(1).count(".") + 1
@@ -394,7 +476,7 @@ def classify_blocks(page: dict[str, Any], in_references: bool = False) -> bool:
             continue
         caption = CAPTION_RE.match(flat)
         if caption:
-            block["kind"] = "table_caption" if caption.group(1).lower().startswith(("table", "表")) else "figure_caption"
+            block["kind"] = "table_caption" if caption.group(1).lower().startswith(("table", "tab", "表")) else "figure_caption"
             block["label"] = f"{caption.group(1)} {caption.group(2)}"
             continue
         equation = EQUATION_LABEL_RE.search(flat)
@@ -420,7 +502,13 @@ def mark_front_matter(pages: list[dict[str, Any]]) -> dict[str, Any]:
     candidates = []
     for block in ordered:
         flat = re.sub(r"\s+", " ", block["text"]).strip()
-        if block["kind"] == "heading" and flat.lower().strip(" :.") == "abstract":
+        first_words = " ".join(flat.split()[:3])
+        abstract_boundary = (
+            (block["kind"] == "heading" and flat.lower().strip(" :.") == "abstract")
+            or bool(ABSTRACT_START_RE.match(flat))
+            or (block["kind"] == "body" and (re.search(r"\babstract\b", first_words, re.I) or "摘要" in flat[:20]))
+        )
+        if abstract_boundary:
             break
         if block["kind"] == "body" and len(flat) >= 8 and block["bbox"][1] < page["height"] * 0.30:
             candidates.append(block)
@@ -485,8 +573,9 @@ def line_cells(line: dict[str, Any]) -> list[dict[str, Any]]:
     return [{"text": join_words(group), "bbox": union_bbox([w["bbox"] for w in group])} for group in groups]
 
 
-def geometric_table_rows(page: dict[str, Any], caption: dict[str, Any], direction: str) -> tuple[list[dict[str, Any]], list[str]]:
-    """Reconstruct row candidates across cell-shaped blocks on either side of a caption."""
+def geometric_table_rows(page: dict[str, Any], caption: dict[str, Any], direction: str) -> tuple[
+        list[dict[str, Any]], list[str], list[dict[str, Any]]]:
+    """Reconstruct row candidates and retain uncertain single-cell lines separately."""
     by_id = {b["id"]: b for b in page["blocks"]}
     ordered = [by_id[block_id] for block_id in page["reading_order"]]
     position = ordered.index(caption)
@@ -506,28 +595,28 @@ def geometric_table_rows(page: dict[str, Any], caption: dict[str, Any], directio
         distance = caption["bbox"][1] - block["bbox"][3] if direction == "before" else block["bbox"][1] - caption["bbox"][3]
         if distance > page["height"] * 0.40:
             break
-        if len(block["text"]) > 450:
+        if len(block["text"]) > 900:
             break
         selected.append(block)
     line_items = []
     for block in selected:
-        for line in block["lines"]:
+        for line_index, line in enumerate(block["lines"]):
             center = (line["bbox"][1] + line["bbox"][3]) / 2
-            line_items.append((center, block["id"], line))
+            line_items.append((center, block["id"], line_index, line))
     line_items.sort(key=lambda item: item[0])
-    heights = sorted(line["bbox"][3] - line["bbox"][1] for _, _, line in line_items)
+    heights = sorted(line["bbox"][3] - line["bbox"][1] for _, _, _, line in line_items)
     tolerance = max(2.0, (heights[len(heights) // 2] if heights else 4.0) * 0.60)
     groups: list[dict[str, Any]] = []
-    for center, block_id, line in line_items:
+    for center, block_id, line_index, line in line_items:
         if not groups or abs(center - groups[-1]["center"]) > tolerance:
-            groups.append({"center": center, "lines": [], "block_ids": []})
+            groups.append({"center": center, "lines": [], "block_ids": [], "line_ids": []})
         group = groups[-1]
         group["lines"].append(line)
         group["block_ids"].append(block_id)
+        group["line_ids"].append(f"{block_id}:line-{line_index + 1}")
         count = len(group["lines"])
         group["center"] = ((group["center"] * (count - 1)) + center) / count
-    rows: list[dict[str, Any]] = []
-    row_block_ids: list[str] = []
+    candidate_rows: list[dict[str, Any]] = []
     for group in groups:
         segments: list[dict[str, Any]] = []
         for line in sorted(group["lines"], key=lambda item: item["bbox"][0]):
@@ -548,13 +637,41 @@ def geometric_table_rows(page: dict[str, Any], caption: dict[str, Any], directio
                 cells.extend(split)
             else:
                 cells.append({"text": join_words(segment["words"]), "bbox": segment["bbox"]})
-        if len(cells) < 2:
-            continue
         ids = list(dict.fromkeys(group["block_ids"]))
-        rows.append({"block_ids": ids, "page": page["page"],
-                     "line_bbox": union_bbox([line["bbox"] for line in group["lines"]]), "cells": cells})
-        row_block_ids.extend(ids)
-    return rows, list(dict.fromkeys(row_block_ids))
+        candidate_rows.append({
+            "block_ids": ids,
+            "line_ids": list(dict.fromkeys(group["line_ids"])),
+            "page": page["page"],
+            "line_bbox": union_bbox([line["bbox"] for line in group["lines"]]),
+            "cells": cells,
+        })
+    multi_cell_indexes = [index for index, row in enumerate(candidate_rows) if len(row["cells"]) >= 2]
+    if len(multi_cell_indexes) < 2:
+        return [], [], []
+    first, last = multi_cell_indexes[0], multi_cell_indexes[-1]
+    rows = [row for row in candidate_rows if len(row["cells"]) >= 2]
+    supplemental_rows = []
+    for index in range(first, last + 1):
+        row = candidate_rows[index]
+        if len(row["cells"]) == 1:
+            supplemental_rows.append({**row, "row_status": "single_cell_uncertain"})
+    row_block_ids = list(dict.fromkeys(block_id for row in rows for block_id in row["block_ids"]))
+    return rows, row_block_ids, supplemental_rows
+
+
+def table_markdown(rows: list[dict[str, Any]]) -> str:
+    """Render every candidate row without declaring the first row a semantic header."""
+    column_count = max((len(row["cells"]) for row in rows), default=0)
+    if not column_count:
+        return ""
+    def render(values: list[str]) -> str:
+        padded = values + [""] * (column_count - len(values))
+        return "| " + " | ".join(re.sub(r"\s+", " ", value).replace("|", "\\|").strip()
+                                  for value in padded) + " |"
+    lines = [render([f"Column {index + 1}" for index in range(column_count)]),
+             "| " + " | ".join(["---"] * column_count) + " |"]
+    lines.extend(render([cell["text"] for cell in row["cells"]]) for row in rows)
+    return "\n".join(lines)
 
 
 def build_indexes(pages: list[dict[str, Any]]) -> dict[str, Any]:
@@ -591,12 +708,14 @@ def build_indexes(pages: list[dict[str, Any]]) -> dict[str, Any]:
                                   "text": block["text"], "source": block["source"],
                                   "uncertainty": block["uncertainty"]})
             if kind == "table_caption":
-                before_rows, before_ids = geometric_table_rows(page, block, "before")
-                after_rows, after_ids = geometric_table_rows(page, block, "after")
+                before_rows, before_ids, before_supplemental = geometric_table_rows(page, block, "before")
+                after_rows, after_ids, after_supplemental = geometric_table_rows(page, block, "after")
                 if len(before_rows) >= len(after_rows):
-                    rows, row_block_ids, caption_position = before_rows, before_ids, "below_table"
+                    rows, row_block_ids = before_rows, before_ids
+                    supplemental_rows, caption_position = before_supplemental, "below_table"
                 else:
-                    rows, row_block_ids, caption_position = after_rows, after_ids, "above_table"
+                    rows, row_block_ids = after_rows, after_ids
+                    supplemental_rows, caption_position = after_supplemental, "above_table"
                 if len(rows) >= 2:
                     for source_id in row_block_ids:
                         source_block = by_id[source_id]
@@ -604,22 +723,35 @@ def build_indexes(pages: list[dict[str, Any]]) -> dict[str, Any]:
                             source_block["kind"] = "table_text"
                             source_block["table_caption_id"] = block["id"]
                     label = block.get("label") or f"table-{len(tables) + 1}"
-                    continued = bool(re.search(r"continued|续表", block["text"], re.I))
+                    continued = bool(re.search(r"continued|continuation|\bcont\.?\b|续表", block["text"], re.I))
+                    row_boxes = [row["line_bbox"] for row in rows + supplemental_rows]
                     table = {
                         "id": f"table-{len(tables) + 1:04d}", "label": label,
+                        "page": page["page"],
+                        "bbox": union_bbox(row_boxes),
                         "caption_block_id": block["id"], "source": block["source"],
                         "caption_position": caption_position,
                         "continued": continued, "continues_table_id": None,
-                        "rows": rows, "row_block_ids": row_block_ids,
+                        "continued_by_table_id": None, "continuation_evidence": None,
+                        "rows": rows, "supplemental_rows": supplemental_rows,
+                        "row_block_ids": row_block_ids,
+                        "row_count": len(rows), "column_count": max(len(row["cells"]) for row in rows),
+                        "markdown": table_markdown(rows),
                         "structure_status": "candidate",
                         "uncertainty": [
                             "Rows are inferred from horizontal gaps after grouping same-baseline text across adjacent blocks.",
-                            "Only multi-cell row candidates are included; merged cells, multi-level headers, alignment and omitted single-cell rows require visual verification.",
+                            "Single-cell lines between multi-cell rows are retained separately as supplemental_rows, not promoted to verified cells.",
+                            "Merged cells, multi-level headers, alignment and empty cells require visual verification; Column N labels in Markdown are rendering labels only.",
                         ],
                     }
                     key = re.sub(r"\s+", " ", str(label).lower())
                     if continued and key in table_by_label:
-                        table["continues_table_id"] = table_by_label[key]["id"]
+                        previous = table_by_label[key]
+                        table["continues_table_id"] = previous["id"]
+                        previous["continued_by_table_id"] = table["id"]
+                        evidence = {"type": "explicit_continuation_caption", "label": label,
+                                    "caption_block_id": block["id"]}
+                        table["continuation_evidence"] = evidence
                     table_by_label[key] = table
                     tables.append(table)
     figures = [{"caption_block_id": caption["block_id"], "label": caption["label"],
@@ -766,6 +898,12 @@ def token_coverage(pages: list[dict[str, Any]], plain_text: str) -> dict[str, An
     )
     plain_tokens = Counter(plain_text.split())
     matched = sum((bbox_tokens & plain_tokens).values())
+    continuous_tokens = Counter(
+        token for page in pages for block in page["blocks"]
+        if not str(block["id"]).startswith(f"p{page['page']:04d}-ocr")
+        for token in block.get("continuous_text", block["text"]).split()
+    )
+    continuous_matched = sum((continuous_tokens & plain_tokens).values())
     plain_total = sum(plain_tokens.values())
     return {
         "definition": "Multiset agreement between reconstructed bbox-layout words and pdftotext plain output; this is internal extractor consistency, not visual transcription accuracy.",
@@ -773,6 +911,9 @@ def token_coverage(pages: list[dict[str, Any]], plain_text: str) -> dict[str, An
         "raw_bbox_word_count": raw_bbox_word_count,
         "plain_word_count": plain_total,
         "matched_word_count": matched, "agreement": matched / plain_total if plain_total else None,
+        "continuous_text_word_count": sum(continuous_tokens.values()),
+        "continuous_text_matched_word_count": continuous_matched,
+        "continuous_text_agreement": continuous_matched / plain_total if plain_total else None,
     }
 
 
@@ -780,7 +921,8 @@ def markdown_document(document: dict[str, Any]) -> str:
     lines = ["# Layout-aware PDF extraction", "",
              f"- Status: `{document['status']}`", f"- Source file: `{document['source']['file_name']}`",
              f"- Source SHA-256: `{document['source']['sha256']}`", "",
-             "Coordinates are PDF points from the top-left: `[x0, y0, x1, y1]`. Candidate structures require visual verification.", ""]
+             "Coordinates are PDF points from the top-left: `[x0, y0, x1, y1]`. Candidate structures require visual verification.",
+             "Body blocks below use the line-joined `continuous_text` view; original line breaks remain in `document.json` as `text`.", ""]
     for page in document["pages"]:
         lines.extend([f"## Page {page['page']}", "", f"Page size: {page['width']} × {page['height']} pt; native words: {page['native_word_count']}.", ""])
         by_id = {block["id"]: block for block in page["blocks"]}
@@ -789,19 +931,35 @@ def markdown_document(document: dict[str, Any]) -> str:
             box = ", ".join(f"{value:.2f}" for value in block["bbox"])
             lines.extend([f"### {block_id} · {block['kind']}", "",
                           f"Source: page {page['page']}; bbox `[{box}]`; extraction: `{block['source']['extraction']}`.", "",
-                          block["text"], ""])
+                          block.get("continuous_text", block["text"]), ""])
             for note in block["uncertainty"]:
                 lines.extend([f"> Uncertainty: {note}", ""])
         for block_id in page["peripheral_blocks"]:
             block = by_id[block_id]
             lines.extend([f"### {block_id} · {block['kind']} (kept outside body order)", "", block["text"], ""])
+        if page.get("ocr_blocks"):
+            lines.extend([f"### Page {page['page']} OCR supplement (outside native reading order)", "",
+                          "OCR is unverified and may duplicate native text; use the rendered page to resolve overlap.", ""])
+            for block in page["ocr_blocks"]:
+                lines.extend([f"#### {block['id']} · bbox `{block['bbox']}`", "", block["text"], ""])
     if document["table_candidates"]:
         lines.extend(["## Table candidates", ""])
         for table in document["table_candidates"]:
-            lines.extend([f"### {table['id']} · {table['label']}", "", f"Caption source: `{table['caption_block_id']}`; status: `{table['structure_status']}`.", ""])
-            for row in table["rows"]:
-                lines.append("| " + " | ".join(cell["text"].replace("|", "\\|") for cell in row["cells"]) + " |")
-            lines.append("")
+            lines.extend([f"### {table['id']} · {table['label']}", "",
+                          f"Caption source: `{table['caption_block_id']}`; status: `{table['structure_status']}`; "
+                          f"page: {table['page']}; bbox: `{table['bbox']}`.", ""])
+            if table.get("continues_table_id"):
+                lines.extend([f"Continues: `{table['continues_table_id']}`; evidence: explicit continuation caption.", ""])
+            if table.get("continued_by_table_id"):
+                lines.extend([f"Continued by: `{table['continued_by_table_id']}`.", ""])
+            lines.extend([table["markdown"], ""])
+            if table.get("supplemental_rows"):
+                lines.extend(["#### Single-cell supplemental candidates", "",
+                              "These lines are retained for review but are not asserted to be complete table rows.", ""])
+                for row in table["supplemental_rows"]:
+                    text = row["cells"][0]["text"].replace("|", "\\|")
+                    lines.append(f"- `{row['line_ids']}`: {text}")
+                lines.append("")
             for note in table["uncertainty"]:
                 lines.extend([f"> Uncertainty: {note}", ""])
     return "\n".join(lines).rstrip() + "\n"
@@ -832,19 +990,34 @@ def parse_pdf(args: argparse.Namespace) -> dict[str, Any]:
     uncertainties: list[dict[str, Any]] = []
     for page in pages:
         page["native_word_count"] = sum(len(line["words"]) for block in page["blocks"] for line in block["lines"])
-        if args.ocr != "off" and page["native_word_count"] == 0:
+        if args.ocr != "off" and page["native_word_count"] < 20:
             ocr_blocks = ocr_page(pdf, page, args.work_dir / "ocr", args.ocr_language, args.ocr_dpi, args.timeout)
-            page["blocks"].extend(ocr_blocks)
-            if page["ocr"]["status"] != "success":
-                uncertainties.append({"page": page["page"], "type": "missing_text_layer",
-                                      "message": "No native words; automatic OCR did not produce a usable text layer."})
+            if page["native_word_count"] == 0:
+                page["blocks"].extend(ocr_blocks)
+                page["ocr"]["scope"] = "primary_text_layer"
+                if page["ocr"]["status"] != "success":
+                    uncertainties.append({"page": page["page"], "type": "missing_text_layer",
+                                          "message": "No native words; automatic OCR did not produce a usable text layer."})
+            else:
+                # Keep mixed-page OCR outside native reading order. Otherwise the same
+                # printed sentence can appear twice and OCR figure labels can replace
+                # a valid embedded text layer without visual evidence.
+                page["ocr_blocks"] = ocr_blocks
+                page["ocr"]["scope"] = "separate_supplement"
+                uncertainties.append({
+                    "page": page["page"], "type": "mixed_text_scan_risk",
+                    "ocr_supplement_block_count": len(ocr_blocks),
+                    "message": "Fewer than 20 native words; OCR is a separate supplement, not merged into native reading order. Inspect the rendered page before using it.",
+                })
         elif page["native_word_count"] < 20:
             uncertainties.append({"page": page["page"], "type": "low_text",
                                   "message": "Fewer than 20 native words; inspect for mixed text/scan content and render this page."})
         mark_repeated_periphery([page]) if len(pages) == 1 else None
     mark_repeated_periphery(pages) if len(pages) > 1 else None
     plain_text = plain_path.read_text(encoding="utf-8", errors="replace")
-    glyph_repairs = repair_touching_words(pages, plain_text)
+    glyph_repairs = (repair_touching_words(pages, plain_text)
+                     if args.glyph_repair == "plain-confirmed" else [])
+    line_joins = add_continuous_text(pages, plain_text)
     in_references = False
     for page in pages:
         merge_heading_parts(page)
@@ -871,17 +1044,26 @@ def parse_pdf(args: argparse.Namespace) -> dict[str, Any]:
                   "tesseract": tool_version("tesseract", ["--version"])},
         "coordinate_system": "PDF points; origin at top-left; [x0,y0,x1,y1]",
         "pages": pages,
+        "unextracted_regions": [
+            {"page": note["page"], "reason": note["type"], "message": note["message"]}
+            for note in uncertainties if "page" in note
+        ],
         "front_matter": front_matter,
         "uncertainty": uncertainties,
         "audit": {"internal_token_coverage": coverage, "replacement_character_count": replacement_count,
                   "touching_glyph_reconstruction_count": len(glyph_repairs),
+                  "touching_glyph_reconstruction_policy": args.glyph_repair,
+                  "plain_confirmed_line_join_count": len(line_joins),
                   "native_order_retained": True,
                   "ordering_note": "Reading order is a deterministic layout hypothesis; compare native_block_order and render ambiguous pages."},
         "changes": [{"at": utc_now(), "action": "initial_extraction",
                      "details": "Created structured blocks, evidence coordinates, layout indexes and audit."}]
                     + ([{"at": utc_now(), "action": "reconstruct_touching_glyphs",
                          "details": f"Merged {len(glyph_repairs)} touching fragment runs confirmed by the plain text layer; raw text and words retained.",
-                         "repairs": glyph_repairs}] if glyph_repairs else []),
+                         "repairs": glyph_repairs}] if glyph_repairs else [])
+                    + ([{"at": utc_now(), "action": "create_continuous_text_view",
+                          "details": f"Created line-joined block text with {len(line_joins)} plain-text-confirmed hyphen joins; original text and line breaks retained.",
+                          "joins": line_joins}] if line_joins else []),
         "previews": [],
     }
     document.update(build_indexes(pages))
@@ -898,6 +1080,7 @@ def failure_document(pdf: Path, error: Exception) -> dict[str, Any]:
         "source": {"file_name": pdf.name, "sha256": None, "bytes": None},
         "created_at": utc_now(), "tools": {}, "coordinate_system": None, "pages": [],
         "front_matter": {"title_block_id": None, "other_block_ids": []},
+        "unextracted_regions": [],
         "sections": [], "captions": [], "figures": [], "equation_candidates": [], "table_candidates": [],
         "uncertainty": [{"type": "execution_failure", "message": str(error)}],
         "audit": {}, "changes": [{"at": utc_now(), "action": "extraction_failed", "details": str(error)}],
@@ -911,6 +1094,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--work-dir", type=Path, required=True)
     parser.add_argument("--ocr", choices=["auto", "off"], default="auto")
+    parser.add_argument("--glyph-repair", choices=["off", "plain-confirmed"], default="plain-confirmed",
+                        help="Plain-text-confirmed touching-glyph reconstruction by default; off preserves bbox tokens")
     parser.add_argument("--ocr-language", default="eng", help="Installed Tesseract language expression, e.g. eng or chi_sim+eng")
     parser.add_argument("--ocr-dpi", type=int, default=300)
     parser.add_argument("--render-pages", default="", help="Comma-separated pages/ranges, e.g. 1,3-5; low-text pages are added automatically")
@@ -929,7 +1114,11 @@ def main(argv: list[str] | None = None) -> int:
                        "sections": len(document["sections"]), "captions": len(document["captions"]),
                        "equation_candidates": len(document["equation_candidates"]),
                        "table_candidates": len(document["table_candidates"]),
-                       "touching_glyph_reconstructions": document["audit"]["touching_glyph_reconstruction_count"]},
+                       "table_supplemental_rows": sum(len(table["supplemental_rows"]) for table in document["table_candidates"]),
+                       "ocr_supplement_blocks": sum(len(page.get("ocr_blocks", [])) for page in document["pages"]),
+                       "unextracted_regions": len(document["unextracted_regions"]),
+                       "touching_glyph_reconstructions": document["audit"]["touching_glyph_reconstruction_count"],
+                       "plain_confirmed_line_joins": document["audit"]["plain_confirmed_line_join_count"]},
         })
         print(json.dumps({"status": document["status"], "pages": len(document["pages"]),
                           "document": str(args.output_dir / "document.json")}, ensure_ascii=False))

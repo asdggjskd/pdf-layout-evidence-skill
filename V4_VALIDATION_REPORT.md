@@ -48,7 +48,7 @@ Anonymous GitHub page and API reads succeeded. The public `main` reference match
 
 Formal ARM packaging produced an initial CLI bundle with SHA-256 `622288ef35f158ef6087f8480b3a3c7382d8f3608f6c7b5c2f62aad5f23714ff`. Offline schema validation identified the CLI's placeholder characterization as invalid against the simultaneously published official schema. Only `characterization.json` was replaced with observed, schema-valid evidence, and zero DOS timestamps were replaced with real source-file modification times. The final ARM bundle has SHA-256 `2fe128051c220dfef420efd9266fbaa068ecf4b435bd6419938eab651e8e2bd9`, 278,269 bytes, and 38 file entries. The exact final file passed official CLI preflight/dry-run with zero warnings, all three official schemas, 20 trace rows, seven paired tool calls, artifact time windows, six output hashes, and credential scanning.
 
-Attempt ID, job ID, monitoring state, and platform score are recorded separately in `SUBMISSION_LEDGER.md` after the corresponding real events. No attempt was created by the dry-run or schema checks themselves.
+Attempt `129821`, job `101988`, subsequently reached the genuine terminal state: `updatedAt=2026-11-30T15:34:34Z`, `execStatus=completed`, `status=scored`, `scoreIsFinal=true`, `harbor_errors=0`, and **score 60.6667/100** (`resultsJson.harbor_score=60.666667`, `trace_factor=1.0`). The platform returned only the generic summary “Received and graded in full. Solid — refine for a more complete and rigorous solution.” This is the first of at most three new attempts in the current session; two remain. The score does not identify a causal rubric dimension.
 
 ## Historical decision boundary
 

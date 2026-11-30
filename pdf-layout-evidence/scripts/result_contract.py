@@ -5,7 +5,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import re
 import sys
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -88,7 +91,140 @@ def is_missing(value: Any) -> bool:
     return value is None or (isinstance(value, str) and not value.strip())
 
 
-def validate(case_path: Path, result_path: Path, report_path: Path) -> int:
+def normalized_evidence_text(text: Any) -> str:
+    """Normalize only compatibility characters and whitespace, never spelling or symbols."""
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", str(text))).strip()
+
+
+def evidence_items(value: Any, path: str = "$") -> list[tuple[str, dict[str, Any]]]:
+    """Locate evidence-like dictionaries without imposing a schema on contract fields."""
+    found: list[tuple[str, dict[str, Any]]] = []
+    if isinstance(value, dict):
+        markers = {"block_id", "source_block_id", "quote", "snippet", "excerpt", "evidence_text", "verbatim"}
+        if markers.intersection(value) or ("page" in value and "bbox" in value):
+            found.append((path, value))
+        for key, item in value.items():
+            found.extend(evidence_items(item, f"{path}.{key}"))
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            found.extend(evidence_items(item, f"{path}[{index}]"))
+    return found
+
+
+def boxes_overlap(first: list[float], second: list[float]) -> bool:
+    return not (first[2] < second[0] or second[2] < first[0]
+                or first[3] < second[1] or second[3] < first[1])
+
+
+def audit_evidence(result: dict[str, Any], document: dict[str, Any],
+                   strict: bool = False) -> tuple[list[str], list[str], list[dict[str, Any]]]:
+    errors: list[str] = []
+    warnings: list[str] = []
+    checks: list[dict[str, Any]] = []
+    block_map: dict[str, dict[str, Any]] = {}
+    page_map: dict[int, dict[str, Any]] = {}
+    page_text: dict[int, list[str]] = {}
+    for page in document.get("pages", []):
+        try:
+            number = int(page["page"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        page_map[number] = page
+        by_id = {block.get("id"): block for block in page.get("blocks", [])}
+        ordered_ids = list(page.get("reading_order", [])) + list(page.get("peripheral_blocks", []))
+        ordered_blocks = [by_id[block_id] for block_id in ordered_ids if block_id in by_id]
+        ordered_blocks.extend(block for block in page.get("blocks", []) if block not in ordered_blocks)
+        for block in ordered_blocks:
+            block_id = block.get("id")
+            if isinstance(block_id, str):
+                block_map[block_id] = block
+            page_text.setdefault(number, []).extend(
+                str(block.get(key, "")) for key in ("raw_text", "text", "continuous_text") if block.get(key)
+            )
+        for block in page.get("ocr_blocks", []):
+            block_id = block.get("id")
+            if isinstance(block_id, str):
+                block_map[block_id] = block
+            page_text.setdefault(number, []).append(str(block.get("text", "")))
+    for path, item in evidence_items(result):
+        notes: list[str] = []
+        item_errors: list[str] = []
+        item_warnings: list[str] = []
+        page_value = item.get("page")
+        page_number: int | None = None
+        if page_value is not None:
+            if isinstance(page_value, bool) or not isinstance(page_value, int):
+                item_errors.append("page must be an integer when supplied")
+            else:
+                page_number = page_value
+                if page_map and page_number not in page_map:
+                    item_errors.append(f"page {page_number} is outside the extracted document")
+        block_id = item.get("block_id", item.get("source_block_id"))
+        block = block_map.get(block_id) if isinstance(block_id, str) else None
+        if block_id is not None and block is None:
+            item_errors.append(f"block_id {block_id!r} was not found in document.json")
+        if block is not None:
+            block_page = block.get("page")
+            if page_number is not None and block_page != page_number:
+                item_errors.append(f"block_id {block_id!r} belongs to page {block_page}, not {page_number}")
+            if page_number is None and isinstance(block_page, int):
+                page_number = block_page
+        bbox = item.get("bbox")
+        parsed_bbox: list[float] | None = None
+        if bbox is not None:
+            try:
+                if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+                    raise ValueError("bbox must contain four numbers")
+                parsed_bbox = [float(value) for value in bbox]
+                if not all(math.isfinite(value) for value in parsed_bbox):
+                    raise ValueError("bbox values must be finite")
+                if parsed_bbox[0] > parsed_bbox[2] or parsed_bbox[1] > parsed_bbox[3]:
+                    item_errors.append("bbox has reversed coordinates")
+                elif page_number in page_map:
+                    page = page_map[page_number]
+                    width, height = float(page["width"]), float(page["height"])
+                    if (parsed_bbox[0] < -1 or parsed_bbox[1] < -1
+                            or parsed_bbox[2] > width + 1 or parsed_bbox[3] > height + 1):
+                        item_errors.append(f"bbox exceeds page {page_number} bounds {width} x {height}")
+                if block is not None and not boxes_overlap(parsed_bbox, [float(v) for v in block["bbox"]]):
+                    item_errors.append(f"bbox does not overlap block_id {block_id!r}")
+            except (KeyError, TypeError, ValueError) as error:
+                item_errors.append(f"invalid bbox: {error}")
+        quote = next((item[key] for key in ("quote", "snippet", "excerpt", "evidence_text", "verbatim")
+                      if isinstance(item.get(key), str) and item[key].strip()), None)
+        if quote is not None:
+            normalized_quote = normalized_evidence_text(quote)
+            candidates: list[str] = []
+            if block is not None:
+                candidates.extend(str(block.get(key, "")) for key in ("raw_text", "text", "continuous_text"))
+                candidates.extend(str(line.get("raw_text", line.get("text", ""))) for line in block.get("lines", []))
+            if page_number in page_text:
+                candidates.append("\n".join(page_text[page_number]))
+            matched = bool(normalized_quote) and any(
+                normalized_quote in normalized_evidence_text(candidate) for candidate in candidates
+            )
+            notes.append("quote_matched" if matched else "quote_not_matched")
+            if not matched:
+                message = "quote was not found in the referenced extracted evidence; inspect the render or correct the quote"
+                (item_errors if strict else item_warnings).append(message)
+        file_name = item.get("file_name")
+        sha256 = item.get("sha256")
+        source = document.get("source", {})
+        if (file_name and sha256 and file_name == source.get("file_name")
+                and sha256 != source.get("sha256")):
+            item_errors.append("source SHA-256 does not match document.json")
+        for message in item_errors:
+            errors.append(f"{path}: {message}")
+        for message in item_warnings:
+            warnings.append(f"{path}: {message}")
+        checks.append({"path": path, "page": page_number, "block_id": block_id,
+                       "bbox": parsed_bbox, "status": "error" if item_errors else ("warning" if item_warnings else "ok"),
+                       "notes": notes + item_errors + item_warnings})
+    return errors, warnings, checks
+
+
+def validate(case_path: Path, result_path: Path, report_path: Path,
+             document_path: Path | None = None, strict_evidence: bool = False) -> int:
     errors: list[str] = []
     warnings: list[str] = []
     try:
@@ -143,17 +279,33 @@ def validate(case_path: Path, result_path: Path, report_path: Path) -> int:
                 warnings.append("Review nonempty uncertainty records before claiming success")
         if status in {"partial", "undetermined", "refused", "failed"} and not result.get("uncertainty"):
             errors.append(f"{status} result must explain its limits in uncertainty")
+    evidence_checks: list[dict[str, Any]] = []
+    if document_path is not None and isinstance(result, dict):
+        try:
+            document = load_json(document_path)
+            if not isinstance(document, dict):
+                raise ValueError("document.json must be an object")
+            evidence_errors, evidence_warnings, evidence_checks = audit_evidence(
+                result, document, strict=strict_evidence
+            )
+            errors.extend(evidence_errors)
+            warnings.extend(evidence_warnings)
+        except (OSError, ValueError, json.JSONDecodeError) as error:
+            errors.append(f"Evidence document read failed: {error}")
     report = {
         "status": "valid" if not errors else "invalid",
         "case_id": case.get("case_id") if isinstance(case, dict) else None,
         "expected_contract_fields": fields,
         "errors": errors,
         "warnings": warnings,
+        "evidence_checked_count": len(evidence_checks),
+        "evidence_checks": evidence_checks,
         "checked_at": utc_now(),
-        "scope": "Structural and honesty checks only; scientific correctness and visual transcription still require evidence review.",
+        "scope": "Structural, honesty and supplied-evidence reference checks; scientific correctness and unmatched visual transcription still require review.",
     }
     write_json(report_path, report)
     print(json.dumps({"status": report["status"], "errors": errors, "warnings": warnings,
+                      "evidence_checked_count": len(evidence_checks),
                       "report": str(report_path)}, ensure_ascii=False))
     return 0 if not errors else 1
 
@@ -170,11 +322,15 @@ def main(argv: list[str] | None = None) -> int:
     check_parser.add_argument("--case", type=Path, required=True)
     check_parser.add_argument("--result", type=Path, required=True)
     check_parser.add_argument("--report", type=Path, required=True)
+    check_parser.add_argument("--document", type=Path, default=None,
+                              help="Optional parsed document.json for page/block/bbox/quote evidence auditing")
+    check_parser.add_argument("--strict-evidence", action="store_true",
+                              help="Treat unmatched evidence quotes as errors, not only warnings")
     args = parser.parse_args(argv)
     try:
         if args.command == "init":
             return initialize(args.case, args.document, args.result, args.force)
-        return validate(args.case, args.result, args.report)
+        return validate(args.case, args.result, args.report, args.document, args.strict_evidence)
     except (OSError, ValueError, json.JSONDecodeError) as error:
         print(json.dumps({"status": "failed", "error": str(error)}, ensure_ascii=False), file=sys.stderr)
         return 2

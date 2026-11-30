@@ -1,0 +1,76 @@
+# v5.0 validation report
+
+## Scope and submission boundary
+
+Candidate: `v5.0-layout-table-evidence` for challenge `product-arena-08-3027d350`. It replaces v4.0 after attempt `129821` reached a genuine final score of **60.6667/100**. This report contains only local synthetic, public-paper, packaging, and publication evidence; none is represented as an official platform score.
+
+The candidate preserves the exact `case_id`/`output_contract` workflow and makes substantive changes to reading-order auditing, numeric-table classification, line-joined reading text, supplemental table rows, explicit continuation links, mixed-page OCR isolation, region-level rendering/OCR, and final evidence auditing.
+
+## Reproducible public-paper baseline
+
+The public, 16-page arXiv:1810.04805 PDF was used only as a smoke test, not as a formal case. Comparing the saved v4.0 baseline with the v5.0 candidate:
+
+| Observation | v4.0 | v5.0 |
+|---|---:|---:|
+| Table candidates | 6 | 8 |
+| Table 3 candidate rows | absent | 8 |
+| Table 4 candidate rows | absent | 8 |
+| Table 7 candidate rows | 6 | 12 |
+| Pure-numeric blocks mislabeled as headings | 9 | 0 |
+| Plain-confirmed touching-glyph repairs | 191 | 191 |
+| Raw/bbox token agreement with plain Poppler | 0.966673 | 0.966673 |
+| `continuous_text` token agreement with plain Poppler | not available | 0.996545 |
+| Plain-confirmed line-end joins | not available | 327 |
+| Pages with lossless, unique reading-order ID sets | not explicitly checked | 16/16 |
+
+The immediate cause of the missing tables was reproduced: strings such as `71.4 74.9` matched the numbered-heading prefix rule, and the table collector then excluded those blocks as headings. Requiring a textual title after a section number recovered Table 3 and Table 4 and restored the additional Table 7 rows. This is a code-level observation on one public paper, not a claim about hidden cases or score causality.
+
+The v5.0 default retains v4.0's same-PDF plain-text-confirmed touching-glyph reconstruction. An explicit `--glyph-repair off` mode preserves untouched bbox tokens. The new `continuous_text` view never overwrites raw `text`; every evidence-confirmed line-end hyphen join is recorded.
+
+## Expanded synthetic regressions
+
+`python3 tests/run_tests.py` completed **12/12 tests in 8.709 seconds** before the recorded resource build. Coverage includes:
+
+- positive two-column ordering, unique/lossless reading-order IDs, ordering trace, merged headings, and page/block coordinates;
+- existing 3×3 table, Greek symbols, equation label, and seven evidence-confirmed glyph repairs;
+- optional raw bbox mode and confirmed removal/retention/rejection of line-end hyphen joins;
+- numeric-only table cells, supplemental single-cell rows, `Table S1` continuation, and bidirectional continuation links;
+- mixed-page OCR isolation from native reading order and automatic preview generation;
+- valid evidence, out-of-range page rejection, strict unmatched-quote rejection, and source hashing;
+- hash-bound region rendering and unknown-block rejection;
+- missing PDF, image-only/OCR-unavailable behavior, undetermined output, missing fields, placeholder success, and empty sources.
+
+All PDFs and expected values in this suite are explicitly synthetic. The tests do not include formal cases, prepared answers, or hidden material.
+
+## Formal resource package
+
+- ZIP: `build/v5.0-layout-table-evidence.zip`
+- SHA-256: `e0d5cc151ee7bb4d18a805937adb6427193dcf78ebfd73ccb27958e258c8b106`
+- Contents: seven UTF-8/LF files, 106,362 uncompressed bytes; ZIP bytes 34,648; no symlinks or executable shell entry point.
+- Parser SHA-256: `72010a0942d8ba3901a3f298cfa91eec6b8b67b740690eb676a8af9718297277`.
+- `SKILL.md` SHA-256: `89637d8a1acc5c1a762fee62ad84620106d3eb81aa46635fe8e258f51ab59666`.
+- `result_contract.py` SHA-256: `570c48ea50f73b77659cc53d83051e6f98f61fd43f6cc1c38ed197ff304fe44b`.
+- `render_region.py` SHA-256: `7f676f9f409d3b1ea60a811bc01e7c1afe97e073d4dd48ffb8c422771c5b028e`.
+- `GITHUB_URL.txt`: `https://github.com/asdggjskd/pdf-layout-evidence-skill/tree/main/pdf-layout-evidence`.
+
+The explicit build allowlist now includes the new region tool. The builder validated UTF-8/LF, frontmatter, resource links, Python syntax, credential patterns, per-file and aggregate limits, ZIP CRC, and per-file ZIP hashes.
+
+## Independent execution of the exact ZIP
+
+`.tmp/verify_v5_zip.py` unpacked the final ZIP into `build/v5-independent-gfdjz3kn`, verified every file hash, and executed the unpacked scripts from an unrelated working directory. The following passed:
+
+- synthetic parsing, glyph reconstruction, table reconstruction, and merged-heading Markdown;
+- result initialization and `check --document --strict-evidence` with a real extracted heading, bbox, and quote;
+- region PNG generation with matching source SHA-256;
+- synthetic numeric-table recovery, supplemental row retention, and bidirectional continuation links;
+- public-paper parsing from the unpacked ZIP with eight tables, Table 3/4 = 8 rows each, and `continuous_text_agreement = 0.9965454175980492`.
+
+Machine-readable output: `build/v5.0-independent-validation.json`.
+
+## Publication and official preflight status
+
+The local resource and independent-execution gates have passed. Public runtime commit, anonymous remote hashes, fresh typed trace, official CLI preflight, final ARM hashes, and any new attempt ID must be recorded only after the corresponding events. No second new attempt had been created when this local report was written.
+
+## Rollback evidence
+
+Historical best resource: `build/v2.3-attempt-126595.zip`, SHA-256 `5fcc24bdc55a093c5894e8b93e29ca922b587ebfa1e6820de911e2d086d26f5c`. V4.0 resource: `build/v4.0-touching-glyph-reconstruction.zip`, SHA-256 `a9be981f707d06932bb0eae88e2257be7b8e84aaf635c52932415c25c92ca898`. Both remain preserved; identical bundles are not resubmitted to gamble on scoring variance.

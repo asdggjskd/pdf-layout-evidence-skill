@@ -1,0 +1,25 @@
+{
+  "status": "valid",
+  "zip_sha256": "e0d5cc151ee7bb4d18a805937adb6427193dcf78ebfd73ccb27958e258c8b106",
+  "file_count": 7,
+  "independent_run_directory": "C:\\Users\\27624\\.bohrium\\desktop\\prod\\sessions\\b4c58879-c102-4612-bdae-c524330cc921\\bohrium\\product-arena-08\\build\\v5-independent-gfdjz3kn",
+  "synthetic_regressions": "layout, numeric table, continuation, evidence and region passed",
+  "result_contract": "valid_with_strict_evidence",
+  "public_paper_smoke_test": {
+    "pages": 16,
+    "tables": {
+      "Table 1": 7,
+      "Table 2": 12,
+      "Table 3": 8,
+      "Table 4": 8,
+      "Table 5": 6,
+      "Table 6": 6,
+      "Table 7": 12,
+      "Table 8": 8
+    },
+    "raw_agreement": 0.9666734403576509,
+    "continuous_text_agreement": 0.9965454175980492,
+    "line_joins": 327
+  },
+  "scope": "Local synthetic and public-paper validation only; not an official platform score."
+}

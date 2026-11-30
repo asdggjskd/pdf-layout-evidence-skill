@@ -1,31 +1,34 @@
 {
   "schema_version": "pdf-layout-monitoring-summary/v1",
   "challenge_id": "product-arena-08-3027d350",
-  "generated_at": "2026-11-30T14:33:34Z",
+  "generated_at": "2026-11-30T16:18:07Z",
   "target_score": 70.0,
   "target_reached": false,
   "best_valid_score": 71.6667,
   "best_attempt_id": 126595,
   "latest_attempt_id": 129821,
-  "latest_status": "queued",
-  "latest_score": null,
+  "latest_status": "scored",
+  "latest_score": 60.6667,
   "monitoring_stopped": true,
-  "stop_reason": "Active polling paused at 2026-11-30T14:33:34Z after 85 reads; attempt 129821 remains queued with scoreIsFinal=false. Resume the same attempt; never create a duplicate submission for this bundle.",
-  "next_candidate": "v4.0-touching-glyph-reconstruction: merge touching glyph fragments only when confirmed by the same PDF plain text layer",
+  "stop_reason": "Attempt 129821 reached execStatus=completed, status=scored and scoreIsFinal=true at the 2026-11-30T15:34:34Z update; harbor_errors=0, score=60.6667. No further polling or duplicate submission is needed for this bundle.",
+  "next_candidate": "v5.0-layout-table-evidence: substantive ordering, numeric-table classification, OCR supplement, region verification and evidence-audit changes",
   "current_session": {
     "date": "2026-11-30",
     "maximum_new_attempts": 3,
     "new_attempts_used": 1,
     "current_attempt_id": 129821,
-    "current_score": null,
+    "current_score": 60.6667,
     "current_job_id": 101988,
     "current_arm_bundle_sha256": "2fe128051c220dfef420efd9266fbaa068ecf4b435bd6419938eab651e8e2bd9",
+    "current_score_is_final": true,
+    "current_finished_update": "2026-11-30T15:34:34Z",
     "v2_3_rollback_resource_sha256": "5fcc24bdc55a093c5894e8b93e29ca922b587ebfa1e6820de911e2d086d26f5c",
     "v4_0_resource_sha256": "a9be981f707d06932bb0eae88e2257be7b8e84aaf635c52932415c25c92ca898",
-    "local_regressions": "7/7 passed directly and with the compatibility wrapper; independent final ZIP execution and result contract passed; synthetic only",
-    "publication_status": "Public main 85e858c8a47e4c35c220a56d4fe7c4c9faeefcd3; anonymously verified; all five runtime SHA-256 values match initial runtime commit a938eb915ca8992597d3530dc1e5d7a5b00578fb",
-    "submission_status": "Attempt 129821 / job 101988 accepted; still queued after extended monitoring through 2026-11-30T14:33:34Z; no official final score",
-    "next_action": "Resume GET /api/attempts/129821 until scoreIsFinal=true; use no new attempt unless a final score below 70 justifies one under the user rule"
+    "v5_0_resource_sha256": "e0d5cc151ee7bb4d18a805937adb6427193dcf78ebfd73ccb27958e258c8b106",
+    "local_regressions": "v5.0 12/12 passed; exact ZIP independently executed with strict evidence, region and public-paper checks; build/v5.0-independent-validation.json",
+    "publication_status": "v5.0 validated locally; public runtime commit and anonymous hashes pending",
+    "submission_status": "Attempt 129821 / job 101988 final at 60.6667/100; two new attempts remain",
+    "next_action": "Publish the exact v5.0 runtime, verify anonymous hashes, create a fresh trace, and pass official preflight before consuming the second new attempt"
   },
   "attempts": [
     {
@@ -160,11 +163,13 @@
       "resource_sha256": "a9be981f707d06932bb0eae88e2257be7b8e84aaf635c52932415c25c92ca898",
       "bundle_sha256": "2fe128051c220dfef420efd9266fbaa068ecf4b435bd6419938eab651e8e2bd9",
       "native_trace_sha256": "599f3eda021037691a5065d5f8978a92dd3844db1304cb2646808528a6044bfd",
-      "status": "queued",
-      "score": null,
+      "status": "scored",
+      "score": 60.6667,
       "created_at": "2026-11-30T13:19:17Z",
-      "finished_at": null,
-      "decision": "monitoring_first_of_three_new_attempts"
+      "finished_at": "2026-11-30T15:34:34Z",
+      "score_is_final": true,
+      "harbor_errors": 0,
+      "decision": "below_70_build_substantial_v5_replacement"
     }
   ],
   "rules": [
