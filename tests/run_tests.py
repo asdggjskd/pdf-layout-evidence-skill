@@ -22,7 +22,12 @@ SKILL = ROOT / "pdf-layout-evidence"
 PARSER = SKILL / "scripts" / "parse_pdf.py"
 CONTRACT = SKILL / "scripts" / "result_contract.py"
 FIXTURES = ROOT / "tests" / "fixtures"
-OUTPUTS = ROOT / "tests" / "outputs"
+TEST_OUTPUT_ROOT = ROOT / "tests" / "outputs"
+TEST_OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)
+# Every invocation receives an isolated directory; reruns must not require deleting
+# earlier evidence or bypassing the result contract's no-overwrite protection.
+OUTPUTS = Path(tempfile.mkdtemp(prefix="run-", dir=TEST_OUTPUT_ROOT))
+WORK = OUTPUTS / "work"
 
 
 def run(command: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
@@ -51,7 +56,7 @@ class PdfSkillTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="pdf-skill-unrelated-") as unrelated:
             cls.parsed = run([
                 sys.executable, str(PARSER), "--pdf", str(cls.synthetic_pdf),
-                "--output-dir", str(cls.synthetic_out), "--work-dir", str(ROOT / "tests" / "work" / "regression-synthetic"),
+                "--output-dir", str(cls.synthetic_out), "--work-dir", str(WORK / "regression-synthetic"),
                 "--render-pages", "1",
             ], cwd=Path(unrelated))
         cls.document = load(cls.synthetic_out / "document.json")
@@ -174,7 +179,7 @@ class PdfSkillTests(unittest.TestCase):
     def test_missing_pdf_fails_nonzero_with_record(self):
         out = OUTPUTS / "missing"
         completed = run([sys.executable, str(PARSER), "--pdf", str(FIXTURES / "does-not-exist.pdf"),
-                         "--output-dir", str(out), "--work-dir", str(ROOT / "tests" / "work" / "missing")])
+                         "--output-dir", str(out), "--work-dir", str(WORK / "missing")])
         self.assertEqual(completed.returncode, 2)
         self.assertEqual(load(out / "document.json")["status"], "failed")
 
@@ -191,7 +196,7 @@ class PdfSkillTests(unittest.TestCase):
         plt.close(figure)
         out = OUTPUTS / "image-only"
         completed = run([sys.executable, str(PARSER), "--pdf", str(scanned_pdf), "--output-dir", str(out),
-                         "--work-dir", str(ROOT / "tests" / "work" / "image-only"), "--ocr", "auto"])
+                         "--work-dir", str(WORK / "image-only"), "--ocr", "auto"])
         self.assertEqual(completed.returncode, 0, completed.stderr)
         document = load(out / "document.json")
         self.assertEqual(document["pages"][0]["native_word_count"], 0)

@@ -1,7 +1,7 @@
 {
   "schema_version": "pdf-layout-monitoring-summary/v1",
   "challenge_id": "product-arena-08-3027d350",
-  "generated_at": "2026-11-30T11:22:46Z",
+  "generated_at": "2026-11-30T13:01:24Z",
   "target_score": 70.0,
   "target_reached": false,
   "best_valid_score": 71.6667,
@@ -20,9 +20,9 @@
     "current_score": null,
     "v2_3_rollback_resource_sha256": "5fcc24bdc55a093c5894e8b93e29ca922b587ebfa1e6820de911e2d086d26f5c",
     "v4_0_resource_sha256": "a9be981f707d06932bb0eae88e2257be7b8e84aaf635c52932415c25c92ca898",
-    "local_regressions": "7/7 passed; synthetic only",
-    "publication_status": "Public repository asdggjskd/pdf-layout-evidence-skill created; initial v4.0 commit pending",
-    "submission_status": "Credentials authenticated; dry-run and first attempt pending"
+    "local_regressions": "7/7 passed directly and with the compatibility wrapper; independent final ZIP execution and result contract passed; synthetic only",
+    "publication_status": "Public and anonymously verified at initial runtime commit a938eb915ca8992597d3530dc1e5d7a5b00578fb; all five runtime SHA-256 values match",
+    "submission_status": "Official CLI 0.1.58 integrity verified; 20/20 trace events valid; ARM dry-run and first attempt pending"
   },
   "attempts": [
     {

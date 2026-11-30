@@ -1,0 +1,169 @@
+{
+  "steps": [
+    {
+      "step_order": 1,
+      "step_type": "decision",
+      "title": "Select the single v4.0 experimental variable",
+      "body": "Use only evidence-confirmed touching-glyph reconstruction: horizontal gap at most 0.25 point, NFKC-normalized joined token present in the same PDF plain text layer, and a letter in the joined text. Preserve raw_text, raw_words, coordinates, uncertainty, and repair records. Do not repeat the identical historical bundle.",
+      "timestamp": "2026-11-30T11:16:47Z"
+    },
+    {
+      "step_order": 2,
+      "step_type": "artifact",
+      "title": "Record the reviewed Skill entrypoint",
+      "body": "The v4.0 Skill entrypoint documents evidence requirements and limitations; this is a local authored artifact, not a formal test answer.",
+      "artifact_path": "outputs/SKILL.md",
+      "timestamp": "2026-11-30T11:18:13Z"
+    },
+    {
+      "step_order": 3,
+      "step_type": "artifact",
+      "title": "Record the v4.0 parser artifact",
+      "body": "The parser contains the single touching-glyph reconstruction change while layout ordering, table, OCR, and contract algorithms remain unchanged.",
+      "artifact_path": "outputs/scripts/parse_pdf.py",
+      "timestamp": "2026-11-30T11:24:12Z"
+    },
+    {
+      "step_order": 4,
+      "step_type": "tool_call",
+      "title": "Build the six-file formal resource package",
+      "tool_name": "pwsh",
+      "tool_call_id": "call-build-resource",
+      "tool_args": {"program": "python3 build_submission.py", "github_url": "https://github.com/asdggjskd/pdf-layout-evidence-skill/tree/main/pdf-layout-evidence", "credentials": "not included"},
+      "timestamp": "2026-11-30T12:05:34Z"
+    },
+    {
+      "step_order": 5,
+      "step_type": "tool_result",
+      "title": "Resource package validation result",
+      "tool_call_id": "call-build-resource",
+      "tool_output": "status=valid; files=6; uncompressed_bytes=72925; zip_bytes=24883; sha256=a9be981f707d06932bb0eae88e2257be7b8e84aaf635c52932415c25c92ca898; parser_sha256=07c0710d6d81c41b4e62350395cc58abdb5b608cdea1283e00360f3e66a9d1ef",
+      "timestamp": "2026-11-30T12:05:34Z"
+    },
+    {
+      "step_order": 6,
+      "step_type": "artifact",
+      "title": "Record the public-work link in the submission root",
+      "body": "GITHUB_URL.txt points to the public directory containing this exact v4.0 runtime version.",
+      "artifact_path": "outputs/GITHUB_URL.txt",
+      "timestamp": "2026-11-30T12:05:34Z"
+    },
+    {
+      "step_order": 7,
+      "step_type": "tool_call",
+      "title": "Create the public repository and fast-forward publish source",
+      "tool_name": "pwsh",
+      "tool_call_id": "call-publish-source",
+      "tool_args": {"repository": "asdggjskd/pdf-layout-evidence-skill", "visibility": "public", "publish_files": 18, "token": "redacted"},
+      "timestamp": "2026-11-30T12:09:32Z"
+    },
+    {
+      "step_order": 8,
+      "step_type": "tool_result",
+      "title": "Public source commit created",
+      "tool_call_id": "call-publish-source",
+      "tool_output": "repository=asdggjskd/pdf-layout-evidence-skill; main=a938eb915ca8992597d3530dc1e5d7a5b00578fb; tree=39f12f7a4e0b2d593b02728ba023b00b0b0ea894; files=18; force=false",
+      "timestamp": "2026-11-30T12:09:32Z"
+    },
+    {
+      "step_order": 9,
+      "step_type": "tool_call",
+      "title": "Retrieve and integrity-check the official CLI",
+      "tool_name": "pwsh",
+      "tool_call_id": "call-cli-integrity",
+      "tool_args": {"url": "https://play.bohrium.com/packages/paper2arm-playground-cli-0.1.58.tgz", "download_mode": "curl --raw", "execute_install_script": false},
+      "timestamp": "2026-11-30T12:15:19Z"
+    },
+    {
+      "step_order": 10,
+      "step_type": "tool_result",
+      "title": "Official CLI checksum matched",
+      "tool_call_id": "call-cli-integrity",
+      "tool_output": "CLI version=0.1.58; gzip_magic=1F8B08; bytes=377080; sha256=ac03c8ec2490eeda43d904673e552c364590a523d9a7c370d4383ce5c0694146; matched the official install.sh declaration",
+      "timestamp": "2026-11-30T12:15:19Z"
+    },
+    {
+      "step_order": 11,
+      "step_type": "tool_call",
+      "title": "Install a workspace-local Node runtime for the CLI",
+      "tool_name": "pwsh",
+      "tool_call_id": "call-node-runtime",
+      "tool_args": {"runtime": "Node.js v26.13.1 win-x64", "scope": "workspace tools only", "system_path_modified": false},
+      "timestamp": "2026-11-30T12:56:04Z"
+    },
+    {
+      "step_order": 12,
+      "step_type": "tool_result",
+      "title": "Portable Node release verified",
+      "tool_call_id": "call-node-runtime",
+      "tool_output": "node=v26.13.1; zip_bytes=41166246; sha256=e2edda75bfb089654705cf65a13b58933bfd5f57148e8ebda916f58a2474f1f7; matched nodejs.org SHASUMS256.txt; playground CLI --version=0.1.58",
+      "timestamp": "2026-11-30T12:56:04Z"
+    },
+    {
+      "step_order": 13,
+      "step_type": "error",
+      "title": "Resolve a test-rerun isolation failure",
+      "body": "A repeated local regression initially stopped because result_contract correctly refused to overwrite an earlier synthetic result.json. Only the test harness was changed to allocate a unique output directory per invocation; production parser and contract files were not changed.",
+      "timestamp": "2026-11-30T13:00:09Z"
+    },
+    {
+      "step_order": 14,
+      "step_type": "tool_call",
+      "title": "Run the final isolated regression suite",
+      "tool_name": "pwsh",
+      "tool_call_id": "call-regression",
+      "tool_args": {"program": "python3 .tmp/run_regressions.py", "tests": 7, "formal_cases_included": false},
+      "timestamp": "2026-11-30T13:00:09Z"
+    },
+    {
+      "step_order": 15,
+      "step_type": "tool_result",
+      "title": "All seven regressions passed",
+      "tool_call_id": "call-regression",
+      "tool_output": "Ran 7 tests in 3.936s; OK. Covered two-column order, tables, Greek characters, missing PDF, unavailable OCR, undetermined output, contract rejection, and confirmed versus unconfirmed glyph reconstruction.",
+      "duration_s": 3.936,
+      "timestamp": "2026-11-30T13:00:09Z"
+    },
+    {
+      "step_order": 16,
+      "step_type": "tool_call",
+      "title": "Execute the final ZIP from an unrelated working directory",
+      "tool_name": "pwsh",
+      "tool_call_id": "call-independent-zip",
+      "tool_args": {"program": "python3 .tmp/verify_final_zip.py", "input": "synthetic fixture only", "checks": "ZIP CRC, six file hashes, parser execution, result contract"},
+      "timestamp": "2026-11-30T13:00:45Z"
+    },
+    {
+      "step_order": 17,
+      "step_type": "tool_result",
+      "title": "Independent resource ZIP execution passed",
+      "tool_call_id": "call-independent-zip",
+      "tool_output": "status=valid; zip_sha256=a9be981f707d06932bb0eae88e2257be7b8e84aaf635c52932415c25c92ca898; touching_glyph_reconstruction_count=7; table_count=1; table_rows=3; result_contract=valid; scope=local synthetic validation only",
+      "timestamp": "2026-11-30T13:00:45Z"
+    },
+    {
+      "step_order": 18,
+      "step_type": "tool_call",
+      "title": "Verify the public main branch without GitHub authentication",
+      "tool_name": "pwsh",
+      "tool_call_id": "call-public-verification",
+      "tool_args": {"repository": "asdggjskd/pdf-layout-evidence-skill", "authentication": "none", "runtime_files_checked": 5},
+      "timestamp": "2026-11-30T13:01:24Z"
+    },
+    {
+      "step_order": 19,
+      "step_type": "tool_result",
+      "title": "Remote and local runtime bytes matched",
+      "tool_call_id": "call-public-verification",
+      "tool_output": "public=public; main=a938eb915ca8992597d3530dc1e5d7a5b00578fb; SKILL.md, scripts/parse_pdf.py, scripts/result_contract.py, references/method.md, and references/minimal-example.md all match=True by SHA-256",
+      "timestamp": "2026-11-30T13:01:24Z"
+    },
+    {
+      "step_order": 20,
+      "step_type": "decision",
+      "title": "Proceed to the official CLI dry-run",
+      "body": "The resource package, public source commit, current-session typed-step summary, regressions, and independent ZIP execution are ready. Dry-run and formal platform submission remain pending at trace creation; no official score is asserted.",
+      "timestamp": "2026-11-30T13:01:24Z"
+    }
+  ]
+}

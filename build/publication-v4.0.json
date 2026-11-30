@@ -1,0 +1,26 @@
+{
+  "schema": "v4.0-publication/v1",
+  "repository": "asdggjskd/pdf-layout-evidence-skill",
+  "repository_url": "https://github.com/asdggjskd/pdf-layout-evidence-skill",
+  "skill_url": "https://github.com/asdggjskd/pdf-layout-evidence-skill/tree/main/pdf-layout-evidence",
+  "visibility": "public",
+  "initial_source_commit": "a938eb915ca8992597d3530dc1e5d7a5b00578fb",
+  "initial_source_commit_timestamp": "2026-11-30T12:09:32Z",
+  "initial_tree": "39f12f7a4e0b2d593b02728ba023b00b0b0ea894",
+  "published_file_count": 18,
+  "resource_zip": "build/v4.0-touching-glyph-reconstruction.zip",
+  "resource_zip_sha256": "a9be981f707d06932bb0eae88e2257be7b8e84aaf635c52932415c25c92ca898",
+  "anonymous_verification": {
+    "public_page_readable": true,
+    "main_matches_initial_source_commit": true,
+    "runtime_sha256_matches": true,
+    "runtime_files": {
+      "SKILL.md": "b80945044a0c040ea6db71c2ff8014351db16e95a528ef2e70f8fd30869ab2a1",
+      "scripts/parse_pdf.py": "07c0710d6d81c41b4e62350395cc58abdb5b608cdea1283e00360f3e66a9d1ef",
+      "scripts/result_contract.py": "4e0c02bda460501652b5c35095c55c837d3c300e47d3ac143a8378010e7d0638",
+      "references/method.md": "79d3557a27e207af5cf0672b5e0728396c22f917ef456f404b281888c019667d",
+      "references/minimal-example.md": "c4b8718c1a862bd2236a540f78b9e7ecc80d11ec0663c584e679d65bdfdd7d69"
+    }
+  },
+  "note": "Later documentation-only commits may advance main; runtime files must remain byte-identical to these hashes."
+}

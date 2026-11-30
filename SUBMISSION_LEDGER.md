@@ -6,7 +6,7 @@ Problem：`ARMI:2611.000030v14`
 
 Harness：官方 DeepSeek Harness（题面合同）；平台 attempt 记录中的执行标识以实际返回为准。
 
-模型：当前未从平台记录确认，提交 CLI 使用 `unknown`；Harness 自报为 `scimaster`，不据此推断实际执行模型。
+模型：本轮提交者自报为 `Kimi`；Harness 自报为 `SciMaster`。官方评测的模型、任务版本与实际原生轨迹由平台记录，不从提交者字段反推。
 
 ## 尝试记录
 
@@ -97,10 +97,11 @@ Harness：官方 DeepSeek Harness（题面合同）；平台 attempt 记录中�
 
 ## 公开作品与提交链接
 
-- 独立公开仓库：`https://github.com/Spaceburial/pdf-layout-evidence-skill`。
-- 本题作品目录：`https://github.com/Spaceburial/pdf-layout-evidence-skill/tree/main/pdf-layout-evidence`。
-- 提交目录根部 `submission/GITHUB_URL.txt` 第一行即上述作品目录链接；未使用第二行，因为链接已经直接定位本题作品。
-- 未登录 GitHub 页面已读取到作品目录和 `SKILL.md`。v1.1 的本地与远端 commit 曾核对为同一个 `7a8a9a1258b97b04a5d5dcd7b3f8a286f3201f3f`；回滚后另行核对公开分支与当前 v1.0 内容。
+- 历史独立公开仓库：`https://github.com/Spaceburial/pdf-layout-evidence-skill`。
+- 历史作品目录：`https://github.com/Spaceburial/pdf-layout-evidence-skill/tree/main/pdf-layout-evidence`。
+- 本轮 v4.0 公开仓库：`https://github.com/asdggjskd/pdf-layout-evidence-skill`；作品目录为 `https://github.com/asdggjskd/pdf-layout-evidence-skill/tree/main/pdf-layout-evidence`。
+- v4.0 提交目录根部 `GITHUB_URL.txt` 第一行即本轮作品目录链接；未使用第二行，因为链接已经直接定位本题作品。
+- 未登录 GitHub 页面与公开 API 均已读取到 v4.0 作品目录。初始运行版本 commit 为 `a938eb915ca8992597d3530dc1e5d7a5b00578fb`；5 个运行文件的远端 SHA-256 与本地正式包全部一致。
 
 ## 高分作品参考边界
 
@@ -118,4 +119,5 @@ Harness：官方 DeepSeek Harness（题面合同）；平台 attempt 记录中�
 - **v4.0 候选变量**：仅增加证据约束的接触字形重建。词元间距须不超过 0.25 point，拼接词经 NFKC 后须存在于同一 PDF 普通文字层；保留 `raw_text`、`raw_words`、坐标和逐处修正记录。栏序、章节、表格、OCR 与合同算法不变。
 - **本地验证**：7/7 通过，包括正向双栏、复杂候选表、希腊字母、缺失 PDF、OCR 不可用、信息不足、合同拒绝规则，以及有/无普通文字层支持的字形处理。合成样本 7 处拆分恢复，内部词项一致性由 0.9426 提高到 1.00；这只是合成结果。
 - **v4.0 资源包**：`build/v4.0-touching-glyph-reconstruction.zip`；SHA-256 `a9be981f707d06932bb0eae88e2257be7b8e84aaf635c52932415c25c92ca898`；6 个文本文件，未压缩总量 72,925 字节。ZIP CRC、逐文件哈希、frontmatter、UTF-8/LF、资源引用、凭据模式及解包独立运行均通过。`GITHUB_URL.txt` 指向本轮实际公开仓库 `https://github.com/asdggjskd/pdf-layout-evidence-skill/tree/main/pdf-layout-evidence`。
-- **当前状态**：本轮新提交次数为 0，attempt/job/score 均为 `null`。Playground 与 GitHub 凭据均已认证；公开仓库 `asdggjskd/pdf-layout-evidence-skill` 已由授权 API 创建。v4.0 初始源码发布、远端核验、dry-run 和正式提交随后执行。
+- **公开源码与终验**：v4.0 已发布至 `asdggjskd/pdf-layout-evidence-skill`，初始运行版本 commit `a938eb915ca8992597d3530dc1e5d7a5b00578fb`；匿名 API 核验 5 个运行文件全部匹配。2026-11-30T13:00:09Z 隔离回归 7/7 通过，2026-11-30T13:00:45Z 最终 ZIP 在无关工作目录解包执行及合同校验通过。测试重复运行问题仅通过测试目录隔离修复，运行时代码未变。
+- **当前状态**：本轮新提交次数为 0，attempt/job/score 均为 `null`。官方 CLI 0.1.58 原始包 SHA-256 已匹配官网安装脚本；20/20 typed steps 经转换后通过 `trace validate`。下一步为同一输出目录与同一轨迹的 ARM dry-run，其后才执行第一次正式提交。
