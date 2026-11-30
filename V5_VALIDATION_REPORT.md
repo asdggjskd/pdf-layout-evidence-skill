@@ -73,7 +73,7 @@ The validated runtime was fast-forward published to public GitHub at commit `e7f
 
 Official CLI 0.1.58 dry-run built the ARM 1.1 bundle with 21 typed events, six paired tool calls, native trace and raw messages. The schema-fixed final prebuilt bundle then passed official dry-run/preflight with `bundle_warnings=[]`. Final ARM SHA-256 is `98922d1d66c86dd0ea08332b6fd5734f2b903326e8e7694be969d1674bbdcc4f` (375,830 bytes, 36 file entries). Offline audit additionally passed official manifest/characterization/trace schemas, output/resource hashes, mirrored outputs/results, artifact paths/time windows, valid ZIP timestamps and zero credential-pattern hits; see `build/v5.0-arm-audit.json` and `build/v5.0-final-preflight.json`.
 
-No second new attempt had been created at this preflight gate. Any attempt ID, job ID and official score must be appended only from actual platform responses.
+After those gates, attempt `130709` / job `102676` was created at 2026-11-30T17:11:41Z as the session's second new submission. Worker metadata confirmed the frozen bundle hash, size and entry count; native trace SHA-256 is `2aa82c52c208f87e139a3ad267fb228f90d450dda206281953b9082456a335b7`. Initial status is `queued` with `scoreIsFinal=false`; this is not a score. The response summary is `build/v5.0-submission.json`, and the ledger must be updated only from subsequent genuine platform states.
 
 ## Rollback evidence
 
