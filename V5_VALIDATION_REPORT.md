@@ -69,7 +69,11 @@ Machine-readable output: `build/v5.0-independent-validation.json`.
 
 ## Publication and official preflight status
 
-The local resource and independent-execution gates have passed. Public runtime commit, anonymous remote hashes, fresh typed trace, official CLI preflight, final ARM hashes, and any new attempt ID must be recorded only after the corresponding events. No second new attempt had been created when this local report was written.
+The validated runtime was fast-forward published to public GitHub at commit `e7fd54cd9f634ab728b72dd8edbeff2149c353de` (tree `004a784b2b63f8ef937dbdd3c9661181739b8b1e`). Anonymous raw downloads from `main` matched all six runtime resources byte-for-byte against the resource report; see `build/publication-v5.0.json`. `GITHUB_URL.txt` is the generated seventh resource and points to this public Skill directory.
+
+Official CLI 0.1.58 dry-run built the ARM 1.1 bundle with 21 typed events, six paired tool calls, native trace and raw messages. The schema-fixed final prebuilt bundle then passed official dry-run/preflight with `bundle_warnings=[]`. Final ARM SHA-256 is `98922d1d66c86dd0ea08332b6fd5734f2b903326e8e7694be969d1674bbdcc4f` (375,830 bytes, 36 file entries). Offline audit additionally passed official manifest/characterization/trace schemas, output/resource hashes, mirrored outputs/results, artifact paths/time windows, valid ZIP timestamps and zero credential-pattern hits; see `build/v5.0-arm-audit.json` and `build/v5.0-final-preflight.json`.
+
+No second new attempt had been created at this preflight gate. Any attempt ID, job ID and official score must be appended only from actual platform responses.
 
 ## Rollback evidence
 

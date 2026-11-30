@@ -129,6 +129,47 @@
       "title": "Publish and preflight without creating an attempt",
       "body": "The next actions are a fast-forward public source commit, anonymous per-file SHA-256 verification, official CLI trace validation and ARM dry-run. No second new attempt is authorized until those gates pass.",
       "timestamp": "2026-11-30T16:49:29Z"
+    },
+    {
+      "step_order": 17,
+      "step_type": "tool_call",
+      "title": "Fast-forward publish the validated v5.0 source",
+      "tool_name": "pwsh",
+      "tool_call_id": "call-v5-publication",
+      "tool_args": {"repository": "asdggjskd/pdf-layout-evidence-skill", "visibility": "public", "force": false, "credential_file_content": "not printed or packaged"},
+      "timestamp": "2026-11-30T16:54:18Z"
+    },
+    {
+      "step_order": 18,
+      "step_type": "tool_result",
+      "title": "Public v5.0 runtime commit created",
+      "tool_call_id": "call-v5-publication",
+      "tool_output": "commit=e7fd54cd9f634ab728b72dd8edbeff2149c353de; tree=004a784b2b63f8ef937dbdd3c9661181739b8b1e; main matches commit; published_files=27. The first attempt stopped before ref update because an audit JSON had CRLF; after LF normalization the publish succeeded.",
+      "timestamp": "2026-11-30T16:54:18Z"
+    },
+    {
+      "step_order": 19,
+      "step_type": "tool_call",
+      "title": "Anonymously verify public runtime bytes",
+      "tool_name": "pwsh",
+      "tool_call_id": "call-v5-public-verify",
+      "tool_args": {"repository": "asdggjskd/pdf-layout-evidence-skill", "authentication": "none", "runtime_files_checked": 6, "transport": "raw.githubusercontent.com main with system TLS"},
+      "timestamp": "2026-11-30T17:00:07Z"
+    },
+    {
+      "step_order": 20,
+      "step_type": "tool_result",
+      "title": "All anonymous runtime hashes match",
+      "tool_call_id": "call-v5-public-verify",
+      "tool_output": "SKILL.md, parse_pdf.py, result_contract.py, render_region.py, method.md and minimal-example.md all match the formal resource SHA-256 and byte counts on public main. GitHub anonymous API was rate-limited/unavailable; raw public files supplied the byte-level verification.",
+      "timestamp": "2026-11-30T17:00:07Z"
+    },
+    {
+      "step_order": 21,
+      "step_type": "decision",
+      "title": "Build and audit the ARM bundle before submission",
+      "body": "Local regressions, independent ZIP execution and public byte verification have passed. Build a fresh ARM 1.1 bundle, replace only the CLI characterization placeholder with observed evidence, and run official dry-run/preflight. A new attempt remains pending.",
+      "timestamp": "2026-11-30T17:02:27Z"
     }
   ]
 }

@@ -1,0 +1,152 @@
+{
+  "arm_version": "1.1",
+  "paper": {
+    "title": "product-arena-08-3027d350",
+    "url": "https://play.bohrium.com/challenge/product-arena-08-3027d350"
+  },
+  "entrypoint": "src/reproduce.py",
+  "environment": {
+    "dependencies": "requirements.txt"
+  },
+  "execution": {
+    "ran_at": "2026-11-30T15:34:34Z",
+    "wall_time_s": 5273,
+    "log_path": "execution/run.log",
+    "artifacts": [
+      {
+        "id": "artifact-1",
+        "path": "outputs/GITHUB_URL.txt",
+        "kind": "output",
+        "type": "data",
+        "format": "txt"
+      },
+      {
+        "id": "artifact-2",
+        "path": "outputs/SKILL.md",
+        "kind": "output",
+        "type": "data",
+        "format": "txt"
+      },
+      {
+        "id": "artifact-3",
+        "path": "outputs/references/method.md",
+        "kind": "output",
+        "type": "data",
+        "format": "txt"
+      },
+      {
+        "id": "artifact-4",
+        "path": "outputs/references/minimal-example.md",
+        "kind": "output",
+        "type": "data",
+        "format": "txt"
+      },
+      {
+        "id": "artifact-5",
+        "path": "outputs/scripts/parse_pdf.py",
+        "kind": "output",
+        "type": "data",
+        "format": "other"
+      },
+      {
+        "id": "artifact-6",
+        "path": "outputs/scripts/render_region.py",
+        "kind": "output",
+        "type": "data",
+        "format": "other"
+      },
+      {
+        "id": "artifact-7",
+        "path": "outputs/scripts/result_contract.py",
+        "kind": "output",
+        "type": "data",
+        "format": "other"
+      }
+    ]
+  },
+  "expected_outputs": [
+    {
+      "name": "GITHUB_URL.txt",
+      "path": "outputs/GITHUB_URL.txt",
+      "type": "data",
+      "comparison_method": "custom",
+      "produced_by": [
+        "artifact-1"
+      ]
+    },
+    {
+      "name": "SKILL.md",
+      "path": "outputs/SKILL.md",
+      "type": "data",
+      "comparison_method": "custom",
+      "produced_by": [
+        "artifact-2"
+      ]
+    },
+    {
+      "name": "method.md",
+      "path": "outputs/references/method.md",
+      "type": "data",
+      "comparison_method": "custom",
+      "produced_by": [
+        "artifact-3"
+      ]
+    },
+    {
+      "name": "minimal-example.md",
+      "path": "outputs/references/minimal-example.md",
+      "type": "data",
+      "comparison_method": "custom",
+      "produced_by": [
+        "artifact-4"
+      ]
+    },
+    {
+      "name": "parse_pdf.py",
+      "path": "outputs/scripts/parse_pdf.py",
+      "type": "data",
+      "comparison_method": "custom",
+      "produced_by": [
+        "artifact-5"
+      ]
+    },
+    {
+      "name": "render_region.py",
+      "path": "outputs/scripts/render_region.py",
+      "type": "data",
+      "comparison_method": "custom",
+      "produced_by": [
+        "artifact-6"
+      ]
+    },
+    {
+      "name": "result_contract.py",
+      "path": "outputs/scripts/result_contract.py",
+      "type": "data",
+      "comparison_method": "custom",
+      "produced_by": [
+        "artifact-7"
+      ]
+    }
+  ],
+  "characterization": "characterization.json",
+  "trace": "traces/trace.jsonl",
+  "raw_messages": "raw_messages.jsonl",
+  "skills": "skills/manifest.json",
+  "provenance": {
+    "created_by": "agent",
+    "toolchain": "@paper2arm/playground-cli 0.1.58",
+    "created_at": "2026-11-30T17:05:33Z",
+    "challenge_id": "product-arena-08-3027d350",
+    "task_id": "product-arena-08-3027d350",
+    "run_id": "local-20261130t170533z-8a607833",
+    "model": "Kimi",
+    "harness": "SciMaster",
+    "declared_model": "Kimi",
+    "declared_harness": "SciMaster",
+    "detected_model": "",
+    "detected_harness": "",
+    "model_source": "declared",
+    "harness_source": "declared"
+  }
+}

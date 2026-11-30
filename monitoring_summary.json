@@ -25,10 +25,13 @@
     "v2_3_rollback_resource_sha256": "5fcc24bdc55a093c5894e8b93e29ca922b587ebfa1e6820de911e2d086d26f5c",
     "v4_0_resource_sha256": "a9be981f707d06932bb0eae88e2257be7b8e84aaf635c52932415c25c92ca898",
     "v5_0_resource_sha256": "e0d5cc151ee7bb4d18a805937adb6427193dcf78ebfd73ccb27958e258c8b106",
+    "v5_0_public_runtime_commit": "e7fd54cd9f634ab728b72dd8edbeff2149c353de",
+    "v5_0_final_arm_sha256": "98922d1d66c86dd0ea08332b6fd5734f2b903326e8e7694be969d1674bbdcc4f",
+    "v5_0_official_preflight": "dry_run; bundle_warnings=[]; offline audit valid; no attempt created at preflight",
     "local_regressions": "v5.0 12/12 passed; exact ZIP independently executed with strict evidence, region and public-paper checks; build/v5.0-independent-validation.json",
-    "publication_status": "v5.0 validated locally; public runtime commit and anonymous hashes pending",
+    "publication_status": "v5.0 public runtime commit e7fd54cd9f634ab728b72dd8edbeff2149c353de; all six main raw files anonymously matched resource SHA-256",
     "submission_status": "Attempt 129821 / job 101988 final at 60.6667/100; two new attempts remain",
-    "next_action": "Publish the exact v5.0 runtime, verify anonymous hashes, create a fresh trace, and pass official preflight before consuming the second new attempt"
+    "next_action": "Submit the frozen v5.0 ARM bundle as the second new attempt, record its IDs and poll until genuine final scoring"
   },
   "attempts": [
     {

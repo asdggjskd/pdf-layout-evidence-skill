@@ -1,0 +1,26 @@
+{
+  "schema": "v5.0-publication/v1",
+  "repository": "asdggjskd/pdf-layout-evidence-skill",
+  "repository_url": "https://github.com/asdggjskd/pdf-layout-evidence-skill",
+  "skill_url": "https://github.com/asdggjskd/pdf-layout-evidence-skill/tree/main/pdf-layout-evidence",
+  "visibility": "public",
+  "runtime_source_commit": "e7fd54cd9f634ab728b72dd8edbeff2149c353de",
+  "runtime_tree": "004a784b2b63f8ef937dbdd3c9661181739b8b1e",
+  "published_file_count": 27,
+  "resource_zip": "build/v5.0-layout-table-evidence.zip",
+  "resource_zip_sha256": "e0d5cc151ee7bb4d18a805937adb6427193dcf78ebfd73ccb27958e258c8b106",
+  "anonymous_verification": {
+    "authentication": "none",
+    "main_raw_runtime_verified": true,
+    "runtime_sha256_matches": {
+      "SKILL.md": true,
+      "scripts/parse_pdf.py": true,
+      "scripts/result_contract.py": true,
+      "scripts/render_region.py": true,
+      "references/method.md": true,
+      "references/minimal-example.md": true
+    },
+    "runtime_file_count": 6
+  },
+  "note": "Later documentation-only commits may advance main; runtime files at this commit are byte-identical to the formal ZIP."
+}

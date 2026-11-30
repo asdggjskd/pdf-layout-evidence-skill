@@ -1,0 +1,21 @@
+{
+  "status": "valid",
+  "bundle": "C:\\Users\\27624\\.bohrium\\desktop\\prod\\sessions\\b4c58879-c102-4612-bdae-c524330cc921\\bohrium\\product-arena-08\\build\\v5.0-layout-table-evidence-arm-schema-fixed.zip",
+  "bundle_sha256": "98922d1d66c86dd0ea08332b6fd5734f2b903326e8e7694be969d1674bbdcc4f",
+  "bundle_bytes": 375830,
+  "bundle_file_entries": 36,
+  "official_manifest_schema": "valid",
+  "official_characterization_schema": "valid",
+  "official_trace_rows_valid": 21,
+  "paired_tool_calls": 6,
+  "raw_messages_with_session_start": true,
+  "outputs_files": 7,
+  "outputs_bytes": 106362,
+  "runtime_hashes_match_resource_report": true,
+  "outputs_results_byte_identical": true,
+  "artifact_paths_and_time_windows": "valid",
+  "zip_timestamps_valid": true,
+  "credential_patterns": 0,
+  "public_source_commit_at_dry_run": "e7fd54cd9f634ab728b72dd8edbeff2149c353de",
+  "scope": "Offline package and schema validation; no attempt created and no official score asserted."
+}

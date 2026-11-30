@@ -1,0 +1,13 @@
+{
+  "status": "dry_run",
+  "official_cli": "@paper2arm/playground-cli 0.1.58",
+  "bundle": "build/v5.0-layout-table-evidence-arm-schema-fixed.zip",
+  "bundle_sha256": "98922d1d66c86dd0ea08332b6fd5734f2b903326e8e7694be969d1674bbdcc4f",
+  "bundle_bytes": 375830,
+  "bundle_warnings": [],
+  "manifest": "build/v5.0-arm-manifest.json",
+  "trace": "trace/trace_steps.jsonl",
+  "raw_messages_trace": "trace/trace_steps.jsonl",
+  "attempt_created": false,
+  "scope": "Official preflight of the exact final prebuilt ARM bytes; no network submission and no score asserted."
+}

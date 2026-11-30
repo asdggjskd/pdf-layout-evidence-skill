@@ -1,0 +1,11 @@
+{
+  "source": "C:\\Users\\27624\\.bohrium\\desktop\\prod\\sessions\\b4c58879-c102-4612-bdae-c524330cc921\\bohrium\\product-arena-08\\build\\v5.0-layout-table-evidence-arm.zip",
+  "source_sha256": "d6a70287911f57eed6486dc484b805a759c0764ce5caf99643368c7a2427c12a",
+  "target": "C:\\Users\\27624\\.bohrium\\desktop\\prod\\sessions\\b4c58879-c102-4612-bdae-c524330cc921\\bohrium\\product-arena-08\\build\\v5.0-layout-table-evidence-arm-schema-fixed.zip",
+  "target_sha256": "98922d1d66c86dd0ea08332b6fd5734f2b903326e8e7694be969d1674bbdcc4f",
+  "target_bytes": 375830,
+  "changed_member": "characterization.json",
+  "characterization_sha256": "a1ab7f3bd73ca17f4a2c2fc1c3c203612fed3bd843d35e40c19670288763195f",
+  "zero_dos_timestamps_repaired": true,
+  "manifest": "C:\\Users\\27624\\.bohrium\\desktop\\prod\\sessions\\b4c58879-c102-4612-bdae-c524330cc921\\bohrium\\product-arena-08\\build\\v5.0-arm-manifest.json"
+}
