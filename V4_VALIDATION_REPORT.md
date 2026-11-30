@@ -46,7 +46,9 @@ Anonymous GitHub page and API reads succeeded. The public `main` reference match
 - The CLI converted 20 typed steps to JSONL. `trace validate` reported 20 JSONL events, 20 usable events, and `valid=true`.
 - The converter's separate strict summary reports zero cost/token fields and a local thin-thought gate. Those values are unknown and were not fabricated. The platform protocol states that these local checks are not server refusal rules.
 
-Formal ARM dry-run, attempt ID, job ID, and platform score are recorded separately in `SUBMISSION_LEDGER.md` after the corresponding real events. No attempt was created by the checks in this report.
+Formal ARM packaging produced an initial CLI bundle with SHA-256 `622288ef35f158ef6087f8480b3a3c7382d8f3608f6c7b5c2f62aad5f23714ff`. Offline schema validation identified the CLI's placeholder characterization as invalid against the simultaneously published official schema. Only `characterization.json` was replaced with observed, schema-valid evidence, and zero DOS timestamps were replaced with real source-file modification times. The final ARM bundle has SHA-256 `2fe128051c220dfef420efd9266fbaa068ecf4b435bd6419938eab651e8e2bd9`, 278,269 bytes, and 38 file entries. The exact final file passed official CLI preflight/dry-run with zero warnings, all three official schemas, 20 trace rows, seven paired tool calls, artifact time windows, six output hashes, and credential scanning.
+
+Attempt ID, job ID, monitoring state, and platform score are recorded separately in `SUBMISSION_LEDGER.md` after the corresponding real events. No attempt was created by the dry-run or schema checks themselves.
 
 ## Historical decision boundary
 

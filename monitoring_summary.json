@@ -1,28 +1,31 @@
 {
   "schema_version": "pdf-layout-monitoring-summary/v1",
   "challenge_id": "product-arena-08-3027d350",
-  "generated_at": "2026-11-30T13:01:24Z",
+  "generated_at": "2026-11-30T14:33:34Z",
   "target_score": 70.0,
   "target_reached": false,
   "best_valid_score": 71.6667,
   "best_attempt_id": 126595,
-  "latest_attempt_id": 127098,
-  "latest_status": "scored",
-  "latest_score": 65.6667,
-  "monitoring_stopped": false,
-  "stop_reason": null,
+  "latest_attempt_id": 129821,
+  "latest_status": "queued",
+  "latest_score": null,
+  "monitoring_stopped": true,
+  "stop_reason": "Active polling paused at 2026-11-30T14:33:34Z after 85 reads; attempt 129821 remains queued with scoreIsFinal=false. Resume the same attempt; never create a duplicate submission for this bundle.",
   "next_candidate": "v4.0-touching-glyph-reconstruction: merge touching glyph fragments only when confirmed by the same PDF plain text layer",
   "current_session": {
     "date": "2026-11-30",
     "maximum_new_attempts": 3,
-    "new_attempts_used": 0,
-    "current_attempt_id": null,
+    "new_attempts_used": 1,
+    "current_attempt_id": 129821,
     "current_score": null,
+    "current_job_id": 101988,
+    "current_arm_bundle_sha256": "2fe128051c220dfef420efd9266fbaa068ecf4b435bd6419938eab651e8e2bd9",
     "v2_3_rollback_resource_sha256": "5fcc24bdc55a093c5894e8b93e29ca922b587ebfa1e6820de911e2d086d26f5c",
     "v4_0_resource_sha256": "a9be981f707d06932bb0eae88e2257be7b8e84aaf635c52932415c25c92ca898",
     "local_regressions": "7/7 passed directly and with the compatibility wrapper; independent final ZIP execution and result contract passed; synthetic only",
-    "publication_status": "Public and anonymously verified at initial runtime commit a938eb915ca8992597d3530dc1e5d7a5b00578fb; all five runtime SHA-256 values match",
-    "submission_status": "Official CLI 0.1.58 integrity verified; 20/20 trace events valid; ARM dry-run and first attempt pending"
+    "publication_status": "Public main 85e858c8a47e4c35c220a56d4fe7c4c9faeefcd3; anonymously verified; all five runtime SHA-256 values match initial runtime commit a938eb915ca8992597d3530dc1e5d7a5b00578fb",
+    "submission_status": "Attempt 129821 / job 101988 accepted; still queued after extended monitoring through 2026-11-30T14:33:34Z; no official final score",
+    "next_action": "Resume GET /api/attempts/129821 until scoreIsFinal=true; use no new attempt unless a final score below 70 justifies one under the user rule"
   },
   "attempts": [
     {
@@ -148,6 +151,20 @@
       "finished_at": "2026-11-29T16:03:05Z",
       "decision": "historical_same_bundle_resubmit_did_not_reproduce_best",
       "evidence": "Public GET /api/attempts/127098; execStatus=completed and resultsJson.harbor_status=scored"
+    },
+    {
+      "attempt_id": 129821,
+      "job_id": 101988,
+      "version": "v4.0-touching-glyph-reconstruction",
+      "source_commit": "85e858c8a47e4c35c220a56d4fe7c4c9faeefcd3",
+      "resource_sha256": "a9be981f707d06932bb0eae88e2257be7b8e84aaf635c52932415c25c92ca898",
+      "bundle_sha256": "2fe128051c220dfef420efd9266fbaa068ecf4b435bd6419938eab651e8e2bd9",
+      "native_trace_sha256": "599f3eda021037691a5065d5f8978a92dd3844db1304cb2646808528a6044bfd",
+      "status": "queued",
+      "score": null,
+      "created_at": "2026-11-30T13:19:17Z",
+      "finished_at": null,
+      "decision": "monitoring_first_of_three_new_attempts"
     }
   ],
   "rules": [
