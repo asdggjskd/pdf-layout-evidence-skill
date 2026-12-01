@@ -1,0 +1,48 @@
+{
+  "status": "valid",
+  "file_count": 7,
+  "total_bytes": 123347,
+  "files": [
+    {
+      "path": "SKILL.md",
+      "bytes": 11889,
+      "sha256": "640f22e54834e493bbf54e0a24ad8b8b251f372ec81392498a5eb90a968b29e0"
+    },
+    {
+      "path": "scripts/parse_pdf.py",
+      "bytes": 71531,
+      "sha256": "9266d382de515a1dc9039da8c33826ce28a6230ebec4fea5705b3da05977b3e8"
+    },
+    {
+      "path": "scripts/result_contract.py",
+      "bytes": 19570,
+      "sha256": "af70fd6bedd077714f83287783a89bbec82056b1b145f8b59bc98aadf5bc5667"
+    },
+    {
+      "path": "scripts/render_region.py",
+      "bytes": 9470,
+      "sha256": "7f676f9f409d3b1ea60a811bc01e7c1afe97e073d4dd48ffb8c422771c5b028e"
+    },
+    {
+      "path": "references/method.md",
+      "bytes": 7920,
+      "sha256": "ef13c6451aaaf7fcfe895ae56f5186f5ce175c9128632e835eab38f2650ea382"
+    },
+    {
+      "path": "references/minimal-example.md",
+      "bytes": 2882,
+      "sha256": "05231decbdee30625643c6b876b42ed27e56648996c90bb77e3d6c2d1867e778"
+    },
+    {
+      "path": "GITHUB_URL.txt",
+      "bytes": 85,
+      "sha256": "5ae046411cffe47901423253fe3207f7e64c9ee6c5e4916ca1fec5afcb45eb76"
+    }
+  ],
+  "output_dir": "C:\\Users\\27624\\.bohrium\\desktop\\prod\\sessions\\b4c58879-c102-4612-bdae-c524330cc921\\bohrium\\product-arena-08\\submission-v6",
+  "zip": "C:\\Users\\27624\\.bohrium\\desktop\\prod\\sessions\\b4c58879-c102-4612-bdae-c524330cc921\\bohrium\\product-arena-08\\build\\v6.0-layout-table-evidence.zip",
+  "zip_sha256": "b021024ddfb01751030d2c861b22ffd9aacc07757864adb16d981dfe04f22afb",
+  "zip_bytes": 39522,
+  "permissions": "all regular files archived as 0644; no shell entry point or symlinks",
+  "scope": "Local structural/package validation only; not a platform result."
+}

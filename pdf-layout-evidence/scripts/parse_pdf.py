@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-SCHEMA_VERSION = "2.0"
+SCHEMA_VERSION = "3.0"
 SECTION_WORDS = {
     "abstract", "introduction", "background", "methods", "method", "materials and methods",
     "results", "discussion", "conclusion", "conclusions", "references", "acknowledgments",
@@ -248,13 +248,28 @@ def repair_touching_words(pages: list[dict[str, Any]], plain_text: str,
 def add_continuous_text(pages: list[dict[str, Any]], plain_text: str) -> list[dict[str, Any]]:
     """Add a line-joined reading view without changing raw block text.
 
-    End-of-line hyphens are removed or retained only when the complete joined token
-    occurs in the same PDF's plain text layer. Every non-default join is recorded.
+    Plain-text token agreement is not sufficient to prove that a printed hyphen is
+    disposable: Poppler can also delete hyphens from genuine compound words. Use
+    unbroken bbox tokens and explicit compound-modifier evidence to distinguish the
+    cases; retain ambiguous printed compounds and record every decision.
     """
     plain_tokens = {unicodedata.normalize("NFKC", token) for token in plain_text.split() if token.strip()}
+    bbox_tokens = {
+        unicodedata.normalize("NFKC", word["text"])
+        for page in pages for block in page["blocks"] for line in block.get("lines", [])
+        for word in line.get("words", [])
+    }
+
+    def lexical_key(token: str) -> str:
+        normalized = unicodedata.normalize("NFKC", token)
+        return re.sub(r"^[^\w]+|[^\w]+$", "", normalized, flags=re.UNICODE)
+
     joins: list[dict[str, Any]] = []
     for page in pages:
         for block in page["blocks"]:
+            if block.get("merged_from"):
+                block["continuous_text"] = block["text"]
+                continue
             lines = [line["text"] for line in block["lines"]]
             if not lines:
                 block["continuous_text"] = ""
@@ -270,25 +285,48 @@ def add_continuous_text(pages: list[dict[str, Any]], plain_text: str) -> list[di
                     retained = left_token + "-" + right_token
                     normalized_removed = unicodedata.normalize("NFKC", removed)
                     normalized_retained = unicodedata.normalize("NFKC", retained)
+                    removed_support = normalized_removed in plain_tokens
+                    retained_support = normalized_retained in plain_tokens
+                    left_key, right_key = lexical_key(left_token), lexical_key(right_token)
+                    removed_unbroken = normalized_removed in bbox_tokens
+                    retained_unbroken = normalized_retained in bbox_tokens
+                    compound_modifiers = {
+                        "single", "multi", "cross", "task", "domain", "left", "right",
+                        "state", "self", "semi", "sub", "super", "non", "inter", "intra",
+                        "auto", "word", "sentence", "token", "model", "data", "knowledge",
+                        "language", "question",
+                    }
+                    modifier_evidence = left_key.lower() in compound_modifiers and len(right_key) >= 2
+                    strong_compound = retained_unbroken or "-" in left_token or modifier_evidence
                     selected = None
                     hyphen_removed = False
-                    if any(character.isalpha() for character in removed) and normalized_removed in plain_tokens:
-                        selected = removed
-                        hyphen_removed = True
-                    elif any(character.isalpha() for character in retained) and normalized_retained in plain_tokens:
+                    ambiguous = False
+                    confirmation = ""
+                    if removed_support and any(character.isalpha() for character in removed):
+                        if strong_compound and not removed_unbroken:
+                            selected = retained
+                            ambiguous = True
+                            confirmation = "Printed hyphen retained: compound-word evidence exists and no unbroken hyphen-removed bbox token was found"
+                        else:
+                            selected = removed
+                            hyphen_removed = True
+                            ambiguous = retained_support or retained_unbroken
+                            confirmation = "Hyphen-removed form is supported by plain text and unbroken bbox evidence or lacks sufficient compound-word evidence"
+                    elif retained_support and any(character.isalpha() for character in retained):
                         selected = retained
+                        confirmation = "Hyphen-retained joined token occurs in the same PDF's plain pdftotext output"
                     if selected is not None:
                         continuous = continuous[:left_match.start()] + selected + remaining[right_match.end():]
                         joins.append({"page": page["page"], "block_id": block["id"],
                                       "line_index": line_index, "raw_left": left_match.group(0),
                                       "raw_right": right_token, "text": selected,
-                                      "hyphen_removed": hyphen_removed,
-                                      "confirmation": "joined token occurs in the same PDF's plain pdftotext output"})
+                                      "hyphen_removed": hyphen_removed, "ambiguous": ambiguous,
+                                      "confirmation": confirmation})
                         continue
                 continuous += " " + remaining
             block["continuous_text"] = continuous
             if joins and joins[-1].get("block_id") == block["id"]:
-                block["line_joining_review"] = "continuous_text is a line-joined candidate; text retains the original line breaks."
+                block["line_joining_review"] = "continuous_text is a line-joined candidate; text retains the original line breaks; ambiguous compound hyphens remain printed."
     return joins
 
 
@@ -313,12 +351,21 @@ def mark_repeated_periphery(pages: list[dict[str, Any]]) -> None:
                 if (edge == "header" and y1 <= height * 0.055) or (edge == "footer" and y0 >= height * 0.945):
                     block["kind"] = edge
                     block["uncertainty"].append("Classified from the extreme page edge; verify if this is a title or footnote rather than running furniture.")
+            side_margin = (
+                (x1 <= width * 0.08 or x0 >= width * 0.92)
+                and y1 - y0 >= height * 0.20 and x1 - x0 <= width * 0.06
+                and y1 - y0 >= 4 * max(1.0, x1 - x0)
+                and sum(len(line.get("words", [])) for line in block.get("lines", [])) >= 3
+            )
+            if side_margin:
+                block["kind"] = "side_peripheral"
+                block["uncertainty"].append("Tall narrow outer-margin text is retained outside body reading order; verify vertical stamps or margin notes against the render.")
     for entries in occurrences.values():
         if len(entries) >= threshold:
             for block, edge in entries:
                 block["kind"] = edge
     for page in pages:
-        page["peripheral_blocks"] = [b["id"] for b in page["blocks"] if b["kind"] in {"header", "footer"}]
+        page["peripheral_blocks"] = [b["id"] for b in page["blocks"] if b["kind"] in {"header", "footer", "side_peripheral"}]
 
 
 def is_spanning(block: dict[str, Any], width: float) -> bool:
@@ -374,7 +421,7 @@ def merge_heading_parts(page: dict[str, Any]) -> None:
         flat = re.sub(r"\s+", " ", number["text"]).strip()
         if not re.fullmatch(r"(?:\d+(?:\.\d+)*|[IVX]+)[.)]?", flat):
             continue
-        if number["bbox"][1] < page["height"] * 0.09 or number["bbox"][1] > page["height"] * 0.80:
+        if number["bbox"][1] < page["height"] * 0.09:
             continue
         center_y = (number["bbox"][1] + number["bbox"][3]) / 2
         titles = []
@@ -386,6 +433,7 @@ def merge_heading_parts(page: dict[str, Any]) -> None:
             gap = title["bbox"][0] - number["bbox"][2]
             if (0 <= gap <= 36 and abs(title_center - center_y) <= 3.0
                     and 2 <= len(title_text) <= 160 and re.search(r"[A-Za-z\u3400-\u9fff]", title_text)
+                    and not re.search(r"https?://|www\.|@", title_text, re.I)
                     and not re.search(r"[.!?。！？]$", title_text)):
                 titles.append(title)
         if not titles:
@@ -402,8 +450,58 @@ def merge_heading_parts(page: dict[str, Any]) -> None:
         title["merged_into"] = number["id"]
 
 
+def merge_detached_line_labels(page: dict[str, Any]) -> None:
+    """Attach same-baseline numeric footnote labels without duplicating source words."""
+    blocks = page["blocks"]
+    for label in blocks:
+        if label["kind"] != "body" or len(label.get("lines", [])) != 1:
+            continue
+        label_text = label["text"].strip()
+        if re.fullmatch(r"\d{1,2}", label_text) is None:
+            continue
+        label_box = label["bbox"]
+        candidates: list[tuple[float, dict[str, Any], dict[str, Any], int]] = []
+        for target in blocks:
+            if target is label or target["kind"] != "body":
+                continue
+            for line_index, line in enumerate(target.get("lines", [])):
+                if re.search(r"[A-Za-z\u3400-\u9fff]", line.get("text", "")) is None:
+                    continue
+                target_box = line["bbox"]
+                gap = target_box[0] - label_box[2]
+                vertically_aligned = (
+                    label_box[1] >= target_box[1] - 4.0
+                    and label_box[3] <= target_box[3] + 2.0
+                    and label_box[3] - label_box[1] <= 0.85 * (target_box[3] - target_box[1])
+                )
+                if 0 <= gap <= 8.0 and vertically_aligned:
+                    candidates.append((gap, target, line, line_index))
+        if not candidates:
+            continue
+        gap, target, line, line_index = min(candidates, key=lambda item: item[0])
+        original_text = line["text"]
+        line["text"] = f"{label_text} {original_text}"
+        line["bbox"] = union_bbox([label_box, line["bbox"]])
+        line["merged_label"] = {
+            "block_id": label["id"], "text": label_text, "bbox": label_box,
+            "horizontal_gap": gap, "original_text": original_text,
+        }
+        # Source words remain in the original numeric block. Keeping them out of
+        # line["words"] prevents double counting in token-conservation audits.
+        target["text"] = "\n".join(item["text"] for item in target["lines"])
+        target["bbox"] = union_bbox([target["bbox"], label_box])
+        target["source"]["bbox"] = target["bbox"]
+        target["source"].setdefault("merged_native_block_ids", []).append(label["id"])
+        target.setdefault("merged_line_labels", []).append({
+            "label_block_id": label["id"], "target_line_id": f"{target['id']}:line-{line_index + 1}",
+        })
+        label["kind"] = "merged_part"
+        label["merged_into"] = target["id"]
+        label["merged_into_line"] = line_index + 1
+
+
 def order_page_blocks(page: dict[str, Any]) -> None:
-    blocks = [b for b in page["blocks"] if b["kind"] not in {"header", "footer", "merged_part"}]
+    blocks = [b for b in page["blocks"] if b["kind"] not in {"header", "footer", "side_peripheral", "merged_part"}]
     width = page["width"]
     spanning = [b for b in blocks if is_spanning(b, width)]
     trace: list[dict[str, Any]] = []
@@ -450,6 +548,19 @@ def order_page_blocks(page: dict[str, Any]) -> None:
     page["ordering_trace"] = trace
 
 
+def is_numeric_table_block(block: dict[str, Any]) -> bool:
+    """Recognize multi-line numeric matrix fragments without calling them footnotes."""
+    lines = [re.sub(r"\s+", " ", line.get("text", "")).strip() for line in block.get("lines", [])]
+    lines = [line for line in lines if line]
+    if len(lines) < 2:
+        return False
+    return all(
+        any(character.isdigit() for character in line)
+        and re.fullmatch(r"[0-9\s.,;:%+\-−–—±<>≤≥=/()]+", line) is not None
+        for line in lines
+    )
+
+
 def classify_blocks(page: dict[str, Any], in_references: bool = False) -> bool:
     by_id = {b["id"]: b for b in page["blocks"]}
     for block_id in page["reading_order"]:
@@ -463,7 +574,9 @@ def classify_blocks(page: dict[str, Any], in_references: bool = False) -> bool:
         numbered_title_has_text = bool(
             numbered and re.search(r"[A-Za-z\u3400-\u9fff]", flat[numbered.end(1):])
         )
-        if (line_count <= 3 and len(flat) <= 180 and block["bbox"][1] < page["height"] * 0.80
+        merged_numbered_heading = bool(block.get("merged_from")) and numbered_title_has_text
+        heading_position_ok = block["bbox"][1] < page["height"] * 0.80 or merged_numbered_heading
+        if (line_count <= 3 and len(flat) <= 180 and heading_position_ok
                 and ((numbered and numbered_title_has_text) or roman or lower in SECTION_WORDS)):
             block["kind"] = "heading"
             if numbered:
@@ -486,7 +599,8 @@ def classify_blocks(page: dict[str, Any], in_references: bool = False) -> bool:
             block["uncertainty"].append("Text-layer equation candidate; verify every symbol and subscript against the page image.")
             continue
         y0 = block["bbox"][1]
-        if y0 >= page["height"] * 0.75 and re.match(r"^\s*(?:\d{1,2}|[*†‡§])\s+\S", flat) and len(flat) < 500:
+        if (y0 >= page["height"] * 0.75 and re.match(r"^\s*(?:\d{1,2}|[*†‡§])\s+\S", flat)
+                and len(flat) < 500 and not is_numeric_table_block(block)):
             block["kind"] = "footnote_candidate"
         elif in_references:
             block["kind"] = "reference"
@@ -573,6 +687,87 @@ def line_cells(line: dict[str, Any]) -> list[dict[str, Any]]:
     return [{"text": join_words(group), "bbox": union_bbox([w["bbox"] for w in group])} for group in groups]
 
 
+def align_tablewide_columns(rows: list[dict[str, Any]]) -> bool:
+    """Assign fixed column indices from whitespace shared by the whole candidate table.
+
+    Per-line gap thresholds can merge narrow numeric columns and cannot represent a
+    leading empty cell. A global x-cut uses intervals from every row, then checks
+    word conservation before replacing the provisional cells.
+    """
+    def numeric_token(word: dict[str, Any]) -> bool:
+        return re.fullmatch(r"[<>=~±+\-−]?\d[\d.,:/%kKmM-]*", word["text"]) is not None
+
+    geometry_rows = rows
+    numeric_rows = [row for row in rows if sum(numeric_token(word) for word in row.get("_words", [])) >= 2]
+    if len(numeric_rows) >= 3:
+        # Multi-level headers and group labels can straddle narrow data-column
+        # gutters. Infer cuts from numeric-rich data rows, then map every other
+        # row back to those fixed columns. Text-only tables retain the all-row cut.
+        geometry_rows = numeric_rows
+    all_words = [word for row in geometry_rows for word in row.get("_words", [])]
+    if len(all_words) < 4:
+        return False
+    intervals = sorted((float(word["bbox"][0]), float(word["bbox"][2])) for word in all_words)
+    covered_to = intervals[0][1]
+    gutters: list[tuple[float, float]] = []
+    for start, end in intervals[1:]:
+        if start - covered_to >= 4.0:
+            gutters.append((covered_to, start))
+        covered_to = max(covered_to, end)
+    column_count = len(gutters) + 1
+    if not 2 <= column_count <= 20:
+        return False
+    boundaries = [(start + end) / 2 for start, end in gutters]
+    grouped_rows: list[list[list[dict[str, Any]]]] = []
+    multi_cell_rows = 0
+    for row in rows:
+        groups: list[list[dict[str, Any]]] = [[] for _ in range(column_count)]
+        for word in sorted(row.get("_words", []), key=lambda item: item["bbox"][0]):
+            center = (float(word["bbox"][0]) + float(word["bbox"][2])) / 2
+            column = 0
+            while column < len(boundaries) and center > boundaries[column]:
+                column += 1
+            groups[column].append(word)
+        expected = [word["text"] for word in sorted(row.get("_words", []), key=lambda item: item["bbox"][0])]
+        observed = [word["text"] for group in groups for word in group]
+        if expected != observed:
+            raise RuntimeError("Table-wide column assignment failed word conservation")
+        if sum(bool(group) for group in groups) >= 2:
+            multi_cell_rows += 1
+        grouped_rows.append(groups)
+    if multi_cell_rows < 2:
+        return False
+    for row, groups in zip(rows, grouped_rows):
+        cells = []
+        for column, group in enumerate(groups):
+            cells.append({
+                "text": join_words(group) if group else "",
+                "bbox": union_bbox([word["bbox"] for word in group]) if group else None,
+                "column_index": column,
+                "empty": not bool(group),
+            })
+        row["cells"] = cells
+        row["nonempty_cell_count"] = sum(bool(group) for group in groups)
+        row["column_model"] = "tablewide_x_gutters"
+        row["word_conservation_checked"] = True
+    return True
+
+
+def finalize_row_columns(rows: list[dict[str, Any]]) -> None:
+    """Use the global model when supported, otherwise retain provisional gap cells."""
+    aligned = align_tablewide_columns(rows)
+    if not aligned:
+        for row in rows:
+            for column, cell in enumerate(row["cells"]):
+                cell["column_index"] = column
+                cell["empty"] = not bool(cell["text"].strip())
+            row["nonempty_cell_count"] = len(row["cells"])
+            row["column_model"] = "per_line_gaps"
+            row["word_conservation_checked"] = False
+    for row in rows:
+        row.pop("_words", None)
+
+
 def geometric_table_rows(page: dict[str, Any], caption: dict[str, Any], direction: str) -> tuple[
         list[dict[str, Any]], list[str], list[dict[str, Any]]]:
     """Reconstruct row candidates and retain uncertain single-cell lines separately."""
@@ -644,16 +839,20 @@ def geometric_table_rows(page: dict[str, Any], caption: dict[str, Any], directio
             "page": page["page"],
             "line_bbox": union_bbox([line["bbox"] for line in group["lines"]]),
             "cells": cells,
+            "provisional_cell_count": len(cells),
+            "_words": sorted([word for line in group["lines"] for word in line["words"]],
+                             key=lambda word: word["bbox"][0]),
         })
-    multi_cell_indexes = [index for index, row in enumerate(candidate_rows) if len(row["cells"]) >= 2]
+    finalize_row_columns(candidate_rows)
+    multi_cell_indexes = [index for index, row in enumerate(candidate_rows) if row["provisional_cell_count"] >= 2]
     if len(multi_cell_indexes) < 2:
         return [], [], []
     first, last = multi_cell_indexes[0], multi_cell_indexes[-1]
-    rows = [row for row in candidate_rows if len(row["cells"]) >= 2]
+    rows = [row for row in candidate_rows if row["provisional_cell_count"] >= 2]
     supplemental_rows = []
     for index in range(first, last + 1):
         row = candidate_rows[index]
-        if len(row["cells"]) == 1:
+        if row["provisional_cell_count"] <= 1:
             supplemental_rows.append({**row, "row_status": "single_cell_uncertain"})
     row_block_ids = list(dict.fromkeys(block_id for row in rows for block_id in row["block_ids"]))
     return rows, row_block_ids, supplemental_rows
@@ -739,7 +938,8 @@ def build_indexes(pages: list[dict[str, Any]]) -> dict[str, Any]:
                         "markdown": table_markdown(rows),
                         "structure_status": "candidate",
                         "uncertainty": [
-                            "Rows are inferred from horizontal gaps after grouping same-baseline text across adjacent blocks.",
+                            "Rows use same-baseline grouping; cells use a table-wide x-gutter model when supported, otherwise per-line gaps.",
+                            "Fixed column_index values preserve leading and internal empty cells; provisional row-level evidence controls supplemental-row status.",
                             "Single-cell lines between multi-cell rows are retained separately as supplemental_rows, not promoted to verified cells.",
                             "Merged cells, multi-level headers, alignment and empty cells require visual verification; Column N labels in Markdown are rendering labels only.",
                         ],
@@ -920,7 +1120,8 @@ def token_coverage(pages: list[dict[str, Any]], plain_text: str) -> dict[str, An
 def markdown_document(document: dict[str, Any]) -> str:
     lines = ["# Layout-aware PDF extraction", "",
              f"- Status: `{document['status']}`", f"- Source file: `{document['source']['file_name']}`",
-             f"- Source SHA-256: `{document['source']['sha256']}`", "",
+             f"- Source SHA-256: `{document['source']['sha256']}`", 
+             f"- Parser SHA-256: `{document['source'].get('parser_sha256', 'unrecorded')}`", "",
              "Coordinates are PDF points from the top-left: `[x0, y0, x1, y1]`. Candidate structures require visual verification.",
              "Body blocks below use the line-joined `continuous_text` view; original line breaks remain in `document.json` as `text`.", ""]
     for page in document["pages"]:
@@ -957,7 +1158,7 @@ def markdown_document(document: dict[str, Any]) -> str:
                 lines.extend(["#### Single-cell supplemental candidates", "",
                               "These lines are retained for review but are not asserted to be complete table rows.", ""])
                 for row in table["supplemental_rows"]:
-                    text = row["cells"][0]["text"].replace("|", "\\|")
+                    text = " ".join(cell["text"] for cell in row["cells"] if cell["text"]).replace("|", "\\|")
                     lines.append(f"- `{row['line_ids']}`: {text}")
                 lines.append("")
             for note in table["uncertainty"]:
@@ -987,6 +1188,7 @@ def parse_pdf(args: argparse.Namespace) -> dict[str, Any]:
     if not pages:
         raise RuntimeError("No PDF pages were parsed")
     source_sha = hashlib.sha256(pdf.read_bytes()).hexdigest()
+    parser_sha = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     uncertainties: list[dict[str, Any]] = []
     for page in pages:
         page["native_word_count"] = sum(len(line["words"]) for block in page["blocks"] for line in block["lines"])
@@ -1017,10 +1219,15 @@ def parse_pdf(args: argparse.Namespace) -> dict[str, Any]:
     plain_text = plain_path.read_text(encoding="utf-8", errors="replace")
     glyph_repairs = (repair_touching_words(pages, plain_text)
                      if args.glyph_repair == "plain-confirmed" else [])
+    for page in pages:
+        merge_heading_parts(page)
+        merge_detached_line_labels(page)
     line_joins = add_continuous_text(pages, plain_text)
     in_references = False
     for page in pages:
-        merge_heading_parts(page)
+        for block in page["blocks"]:
+            if block.get("merged_from") and block.get("continuous_text") != block.get("text"):
+                raise RuntimeError(f"Merged heading text views are inconsistent: {block['id']}")
         order_page_blocks(page)
         in_references = classify_blocks(page, in_references)
         mark_figure_regions(page)
@@ -1034,10 +1241,14 @@ def parse_pdf(args: argparse.Namespace) -> dict[str, Any]:
     if replacement_count:
         uncertainties.append({"type": "encoding", "count": replacement_count,
                               "message": "Replacement characters are present; affected glyphs need font/render inspection."})
+    ambiguous_line_join_count = sum(bool(join.get("ambiguous")) for join in line_joins)
+    detached_line_label_count = sum(len(block.get("merged_line_labels", []))
+                                    for page in pages for block in page["blocks"])
     document: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "status": "partial" if uncertainties else "success",
-        "source": {"file_name": pdf.name, "sha256": source_sha, "bytes": pdf.stat().st_size},
+        "source": {"file_name": pdf.name, "sha256": source_sha, "bytes": pdf.stat().st_size,
+                   "parser_sha256": parser_sha},
         "created_at": utc_now(),
         "tools": {"pdftotext": tool_version("pdftotext", ["-v"]),
                   "pdftoppm": tool_version("pdftoppm", ["-v"]),
@@ -1054,6 +1265,8 @@ def parse_pdf(args: argparse.Namespace) -> dict[str, Any]:
                   "touching_glyph_reconstruction_count": len(glyph_repairs),
                   "touching_glyph_reconstruction_policy": args.glyph_repair,
                   "plain_confirmed_line_join_count": len(line_joins),
+                  "ambiguous_line_join_count": ambiguous_line_join_count,
+                  "detached_line_label_merge_count": detached_line_label_count,
                   "native_order_retained": True,
                   "ordering_note": "Reading order is a deterministic layout hypothesis; compare native_block_order and render ambiguous pages."},
         "changes": [{"at": utc_now(), "action": "initial_extraction",
@@ -1062,7 +1275,7 @@ def parse_pdf(args: argparse.Namespace) -> dict[str, Any]:
                          "details": f"Merged {len(glyph_repairs)} touching fragment runs confirmed by the plain text layer; raw text and words retained.",
                          "repairs": glyph_repairs}] if glyph_repairs else [])
                     + ([{"at": utc_now(), "action": "create_continuous_text_view",
-                          "details": f"Created line-joined block text with {len(line_joins)} plain-text-confirmed hyphen joins; original text and line breaks retained.",
+                          "details": f"Created line-joined block text with {len(line_joins)} evidence-checked hyphen joins ({ambiguous_line_join_count} ambiguous); original text and line breaks retained.",
                           "joins": line_joins}] if line_joins else []),
         "previews": [],
     }
@@ -1118,7 +1331,9 @@ def main(argv: list[str] | None = None) -> int:
                        "ocr_supplement_blocks": sum(len(page.get("ocr_blocks", [])) for page in document["pages"]),
                        "unextracted_regions": len(document["unextracted_regions"]),
                        "touching_glyph_reconstructions": document["audit"]["touching_glyph_reconstruction_count"],
-                       "plain_confirmed_line_joins": document["audit"]["plain_confirmed_line_join_count"]},
+                       "plain_confirmed_line_joins": document["audit"]["plain_confirmed_line_join_count"],
+                       "ambiguous_line_joins": document["audit"]["ambiguous_line_join_count"],
+                       "detached_line_label_merges": document["audit"]["detached_line_label_merge_count"]},
         })
         print(json.dumps({"status": document["status"], "pages": len(document["pages"]),
                           "document": str(args.output_dir / "document.json")}, ensure_ascii=False))

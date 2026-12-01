@@ -1,0 +1,252 @@
+{
+  "status": "valid",
+  "scope": "Public arXiv regression only; not a platform score or universal visual-accuracy measurement.",
+  "passed": 21,
+  "total": 21,
+  "checks": [
+    {
+      "name": "parser_hash",
+      "passed": true,
+      "observed": "9266d382de515a1dc9039da8c33826ce28a6230ebec4fea5705b3da05977b3e8"
+    },
+    {
+      "name": "eight_tables",
+      "passed": true,
+      "observed": 8
+    },
+    {
+      "name": "ambiguous_task_hyphen",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "name": "left_compound_hyphen",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "name": "single_compound_hyphen",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "name": "soft_hyphens_still_removed",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "name": "raw_hyphen_retained",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "name": "side_stamp_outside_body",
+      "passed": true,
+      "observed": "side_peripheral"
+    },
+    {
+      "name": "detached_footnote_label",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "name": "bottom_heading",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "name": "merged_heading_views",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "name": "table_1_leading_empty",
+      "passed": true,
+      "observed": [
+        "",
+        "392k",
+        "363k",
+        "108k",
+        "67k",
+        "8.5k",
+        "5.7k",
+        "3.5k",
+        "2.5k",
+        "-"
+      ]
+    },
+    {
+      "name": "table_3_human_row",
+      "passed": true,
+      "observed": [
+        [
+          "System",
+          "Dev",
+          "",
+          "Test",
+          ""
+        ],
+        [
+          "",
+          "EM",
+          "F1",
+          "EM",
+          "F1"
+        ],
+        [
+          "Human",
+          "86.3",
+          "89.0",
+          "86.9",
+          "89.5"
+        ],
+        [
+          "#1 Single - MIR-MRC (F-Net)",
+          "-",
+          "-",
+          "74.8",
+          "78.0"
+        ],
+        [
+          "#2 Single - nlnet",
+          "-",
+          "-",
+          "74.2",
+          "77.1"
+        ],
+        [
+          "unet (Ensemble)",
+          "-",
+          "-",
+          "71.4",
+          "74.9"
+        ],
+        [
+          "SLQA+ (Single)",
+          "-",
+          "",
+          "71.4",
+          "74.4"
+        ],
+        [
+          "BERTLARGE (Single)",
+          "78.7",
+          "81.9",
+          "80.0",
+          "83.1"
+        ]
+      ]
+    },
+    {
+      "name": "table_3_row_count",
+      "passed": true,
+      "observed": 8
+    },
+    {
+      "name": "table_4_header",
+      "passed": true,
+      "observed": [
+        "System",
+        "Dev",
+        "Test"
+      ]
+    },
+    {
+      "name": "table_6_numeric_recovery",
+      "passed": true,
+      "observed": {
+        "rows": 8,
+        "columns": 7,
+        "first_data": [
+          "3",
+          "768",
+          "12",
+          "5.84",
+          "77.9",
+          "79.8",
+          "88.4"
+        ]
+      }
+    },
+    {
+      "name": "table_7_header_and_rows",
+      "passed": true,
+      "observed": {
+        "rows": 12,
+        "header": [
+          "System",
+          "Dev F1",
+          "Test F1"
+        ]
+      }
+    },
+    {
+      "name": "lossless_unique_order",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "name": "numeric_blocks_not_headings",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "name": "table_word_conservation",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "name": "markdown_parser_hash_and_heading",
+      "passed": true,
+      "observed": null
+    }
+  ],
+  "parser_sha256": "9266d382de515a1dc9039da8c33826ce28a6230ebec4fea5705b3da05977b3e8",
+  "table_counts": {
+    "table-0001": {
+      "rows": 7,
+      "columns": 10
+    },
+    "table-0002": {
+      "rows": 12,
+      "columns": 5
+    },
+    "table-0003": {
+      "rows": 8,
+      "columns": 5
+    },
+    "table-0004": {
+      "rows": 8,
+      "columns": 3
+    },
+    "table-0005": {
+      "rows": 6,
+      "columns": 6
+    },
+    "table-0006": {
+      "rows": 8,
+      "columns": 7
+    },
+    "table-0007": {
+      "rows": 12,
+      "columns": 3
+    },
+    "table-0008": {
+      "rows": 8,
+      "columns": 6
+    }
+  },
+  "line_join_count": 327,
+  "ambiguous_line_join_count": 42,
+  "internal_token_coverage": {
+    "definition": "Multiset agreement between reconstructed bbox-layout words and pdftotext plain output; this is internal extractor consistency, not visual transcription accuracy.",
+    "bbox_word_count": 10197,
+    "raw_bbox_word_count": 10408,
+    "plain_word_count": 9842,
+    "matched_word_count": 9514,
+    "agreement": 0.9666734403576509,
+    "continuous_text_word_count": 9902,
+    "continuous_text_matched_word_count": 9769,
+    "continuous_text_agreement": 0.9925828083722821
+  }
+}

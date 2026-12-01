@@ -196,9 +196,15 @@ def audit_evidence(result: dict[str, Any], document: dict[str, Any],
             normalized_quote = normalized_evidence_text(quote)
             candidates: list[str] = []
             if block is not None:
-                candidates.extend(str(block.get(key, "")) for key in ("raw_text", "text", "continuous_text"))
-                candidates.extend(str(line.get("raw_text", line.get("text", ""))) for line in block.get("lines", []))
-            if page_number in page_text:
+                referenced_blocks = [block]
+                referenced_blocks.extend(block_map[source_id] for source_id in block.get("merged_from", [])
+                                         if source_id in block_map)
+                for referenced in referenced_blocks:
+                    candidates.extend(str(referenced.get(key, "")) for key in ("raw_text", "text", "continuous_text"))
+                    candidates.extend(str(line.get("raw_text", line.get("text", "")))
+                                      for line in referenced.get("lines", []))
+            elif block_id is None and page_number in page_text:
+                # Page-wide matching is permitted only when no block was declared.
                 candidates.append("\n".join(page_text[page_number]))
             matched = bool(normalized_quote) and any(
                 normalized_quote in normalized_evidence_text(candidate) for candidate in candidates
@@ -210,9 +216,11 @@ def audit_evidence(result: dict[str, Any], document: dict[str, Any],
         file_name = item.get("file_name")
         sha256 = item.get("sha256")
         source = document.get("source", {})
-        if (file_name and sha256 and file_name == source.get("file_name")
-                and sha256 != source.get("sha256")):
-            item_errors.append("source SHA-256 does not match document.json")
+        if sha256 is not None:
+            if not isinstance(sha256, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", sha256):
+                item_errors.append("sha256 must be a 64-character hexadecimal digest when supplied")
+            elif source.get("sha256") and sha256.lower() != str(source["sha256"]).lower():
+                item_errors.append("source SHA-256 does not match document.json")
         for message in item_errors:
             errors.append(f"{path}: {message}")
         for message in item_warnings:
@@ -221,6 +229,34 @@ def audit_evidence(result: dict[str, Any], document: dict[str, Any],
                        "bbox": parsed_bbox, "status": "error" if item_errors else ("warning" if item_warnings else "ok"),
                        "notes": notes + item_errors + item_warnings})
     return errors, warnings, checks
+
+
+def audit_primary_sources(result: dict[str, Any], document: dict[str, Any]) -> list[str]:
+    """Bind declared primary inputs to the parsed document, even without block markers."""
+    sources = result.get("sources")
+    items = sources if isinstance(sources, list) else ([sources] if isinstance(sources, dict) else [])
+    source = document.get("source", {})
+    expected_sha = source.get("sha256")
+    expected_name = source.get("file_name")
+    errors: list[str] = []
+    for index, item in enumerate(items):
+        if not isinstance(item, dict):
+            continue
+        primary = (
+            item.get("role") == "primary_input" or len(items) == 1
+            or (item.get("file_name") is not None and item.get("file_name") == expected_name)
+        )
+        if not primary:
+            continue
+        supplied_sha = item.get("sha256")
+        if supplied_sha is None:
+            continue
+        path = f"$.sources[{index}]"
+        if not isinstance(supplied_sha, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", supplied_sha):
+            errors.append(f"{path}: primary source sha256 must be a 64-character hexadecimal digest")
+        elif expected_sha and supplied_sha.lower() != str(expected_sha).lower():
+            errors.append(f"{path}: primary source SHA-256 does not match document.json")
+    return errors
 
 
 def validate(case_path: Path, result_path: Path, report_path: Path,
@@ -290,6 +326,7 @@ def validate(case_path: Path, result_path: Path, report_path: Path,
             )
             errors.extend(evidence_errors)
             warnings.extend(evidence_warnings)
+            errors.extend(audit_primary_sources(result, document))
         except (OSError, ValueError, json.JSONDecodeError) as error:
             errors.append(f"Evidence document read failed: {error}")
     report = {

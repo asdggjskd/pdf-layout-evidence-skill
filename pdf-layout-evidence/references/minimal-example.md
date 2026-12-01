@@ -78,4 +78,4 @@ python3 /skills/weekly-skill/scripts/result_contract.py check \
 }
 ```
 
-`ACTUAL_*` 表示调用时必须从本次真实输出复制的值，不能原样照抄示意占位符。`--document` 会核查示例中的页码、区块 ID 和来源哈希；若加入 `quote`/`bbox`，也会回查其支持关系。若页面不可读，则将状态改为 `partial` 或 `undetermined`，保留相关字段并在 `uncertainty` 中写明页码和原因。
+`ACTUAL_*` 表示调用时必须从本次真实输出复制的值，不能原样照抄示意占位符。`document.json` 的 `source` 同时记录输入哈希和 `parser_sha256`，用于确认产物来自哪一版解析器。`--document` 会核查示例中的页码、区块 ID 和来源哈希；若加入 `quote`/`bbox`，也会回查其支持关系，声明区块后不能用同页其他区块的引句替代。若页面不可读，则将状态改为 `partial` 或 `undetermined`，保留相关字段并在 `uncertainty` 中写明页码和原因。

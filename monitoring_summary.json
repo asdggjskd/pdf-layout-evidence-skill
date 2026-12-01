@@ -1,7 +1,7 @@
 {
   "schema_version": "pdf-layout-monitoring-summary/v1",
   "challenge_id": "product-arena-08-3027d350",
-  "generated_at": "2026-11-30T23:18:30Z",
+  "generated_at": "2026-12-01T01:27:41Z",
   "target_score": 70.0,
   "target_reached": false,
   "best_valid_score": 71.6667,
@@ -11,7 +11,7 @@
   "latest_score": null,
   "monitoring_stopped": true,
   "stop_reason": "Third/final attempt 130855 reached execStatus=failed, status=pending_review, JudgeUnavailable/evaluation_error at 2026-11-30T23:18:22Z; harbor_score=null and scoreIsFinal=false. All three new attempts are used; no valid v5.0 score exists and no further submission is allowed.",
-  "next_candidate": "None: submission budget exhausted; preserve v5.0 failure evidence and historical v2.3 rollback archive",
+  "next_candidate": "v6.0 local-only candidate; exact ZIP and public regression validated; no platform attempt permitted",
   "current_session": {
     "date": "2026-11-30",
     "maximum_new_attempts": 3,
@@ -29,10 +29,15 @@
     "v5_0_final_arm_sha256": "98922d1d66c86dd0ea08332b6fd5734f2b903326e8e7694be969d1674bbdcc4f",
     "v5_0_official_preflight": "dry_run; bundle_warnings=[]; offline audit valid; no attempt created at preflight",
     "v5_0_final_status": "build/v5.0-final-status.json; attempts 130709 and 130855 both JudgeUnavailable, harbor_score=null, scoreIsFinal=false",
+    "v6_0_resource_sha256": "b021024ddfb01751030d2c861b22ffd9aacc07757864adb16d981dfe04f22afb",
+    "v6_0_parser_sha256": "9266d382de515a1dc9039da8c33826ce28a6230ebec4fea5705b3da05977b3e8",
+    "v6_0_attempt_id": null,
+    "v6_0_score": null,
+    "v6_0_validation": "16/16 synthetic and negative tests; 21/21 public-paper assertions; exact ZIP independent execution valid; see V6_VALIDATION_REPORT.md",
     "local_regressions": "v5.0 12/12 passed; exact ZIP independently executed with strict evidence, region and public-paper checks; build/v5.0-independent-validation.json",
     "publication_status": "v5.0 public runtime commit e7fd54cd9f634ab728b72dd8edbeff2149c353de; all six main raw files anonymously matched resource SHA-256",
     "submission_status": "Final attempt 130855 / job 102803 failed non-final with JudgeUnavailable at 2026-11-30T23:18:22Z; no v5.0 score; all three new attempts used",
-    "next_action": "Stop: no further monitoring, submissions or uploads; preserve build/v5.0-final-status.json and the historical v2.3 rollback archive"
+    "next_action": "v6.0 local modification and validation completed; no further monitoring, platform submissions or uploads; preserve v5.0 failure evidence, v6.0 local validation and historical v2.3 rollback archive"
   },
   "attempts": [
     {

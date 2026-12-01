@@ -132,3 +132,12 @@ Harness：官方 DeepSeek Harness（题面合同）；平台 attempt 记录中�
 - **最后一次故障恢复提交**：2026-11-30T21:58:37Z 创建 attempt `130855`、job `102803`，本轮第 3/3 次新提交。bundle SHA-256 与 native trace SHA-256 均同 `130709` 完全一致；因前一次只有 `JudgeUnavailable` 且从无有效或临时分数，这是故障恢复，不是利用评分随机性。初始 `queued`、`scoreIsFinal=false`，详见 `build/v5.0-infrastructure-retry-submission.json`。
 - **v5.0 最终恢复尝试仍遇基础设施错误**：attempt `130855` 经 96 次官方状态轮询，于 2026-11-30T23:18:22Z 进入 `status=pending_review`、`execStatus=failed`、`harbor_status=evaluation_error`、`JudgeUnavailable`；verifier `return_code=1`、`timed_out=false`，`harbor_score=null`、`scoreIsFinal=false`。canonical ingress 与 `130709` 的提交哈希和 6 文件数一致。最终状态保存于 `build/v5.0-final-status.json`。
 - **最终结论**：本轮三次新提交已全部使用；v4.0 attempt `129821` 的唯一本轮有效成绩仍为 **60.6667/100**，v5.0 没有任何有效平台分数。历史有效最佳仍为 v2.3 attempt `126595` 的 **71.6667/100**。70 分的本轮停止条件未达到，但阻塞原因是平台 `JudgeUnavailable`，不是可观测的 v5.0 低分；不再监控、创建提交或重传。所有运行文件、ARM 包、轨迹、错误与 v2.3 回退包均保留。
+
+## 2026-12-01 v6.0 本地修改（不消耗提交）
+
+- 用户要求“分数低进行修改”后，仅开发、验证和发布本地候选；三次平台提交上限仍然适用，未创建 attempt、未重传 ARM、未轮询新评分。
+- v6.0 针对公开产物中可复现的 D1–D9 缺陷修改：复合词连字符、数值矩阵脚注误判、全表固定列与空单元格、页底标题、竖排侧边标记、分离脚注标签、错误区块引句、错误来源哈希和解析器/产物漂移。
+- 合成与负向回归 **16/16**；公开 arXiv:1810.04805 回归 **21/21**。公开 Table 3/4/6/7 的目标单元格和行数均通过，阅读顺序不重复、不丢正文块；这些是本地证据，不是平台分数。
+- 资源包 `build/v6.0-layout-table-evidence.zip`，SHA-256 `b021024ddfb01751030d2c861b22ffd9aacc07757864adb16d981dfe04f22afb`；7 个文本文件、123,347 未压缩字节。解析器 SHA-256 `9266d382de515a1dc9039da8c33826ce28a6230ebec4fea5705b3da05977b3e8`，合同检查器 SHA-256 `af70fd6bedd077714f83287783a89bbec82056b1b145f8b59bc98aadf5bc5667`。
+- 精确 ZIP 在无关目录独立执行通过，严格证据接受正确引用并拒绝错误区块和错误主来源哈希；资源限制与凭据扫描通过。记录为 `build/v6.0-independent-validation.json` 与 `build/v6.0-public-regression.json`。
+- v5.0 和 v2.3 的历史归档未修改。v6.0 没有有效或临时平台成绩，历史最佳和回退点不变。

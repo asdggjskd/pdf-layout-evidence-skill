@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import runpy
 from pathlib import Path
@@ -159,6 +160,23 @@ class PdfSkillTests(unittest.TestCase):
         self.assertEqual(join([unknown_page], "unrelated"), [])
         self.assertEqual(unknown_page["blocks"][0]["continuous_text"], "pre- trained")
 
+        def compound_page(left, right):
+            return {"page": 1, "blocks": [{
+                "id": "p0001-b0002", "text": f"{left}-\n{right}",
+                "lines": [{"text": f"{left}-"}, {"text": right}], "uncertainty": [],
+            }]}
+        task_page = compound_page("task", "specific")
+        task_joins = join([task_page], "taskspecific task specific")
+        self.assertEqual(task_page["blocks"][0]["continuous_text"], "task-specific")
+        self.assertTrue(task_joins[0]["ambiguous"])
+        self.assertFalse(task_joins[0]["hyphen_removed"])
+        single_page = compound_page("single", "model,")
+        join([single_page], "singlemodel, single model")
+        self.assertEqual(single_page["blocks"][0]["continuous_text"], "single-model,")
+        split_page = compound_page("representa", "tion")
+        join([split_page], "representation")
+        self.assertEqual(split_page["blocks"][0]["continuous_text"], "representation")
+
     def test_optional_raw_mode_preserves_bbox_text_layer(self):
         out = OUTPUTS / "default-raw-text"
         completed = run([
@@ -241,6 +259,120 @@ class PdfSkillTests(unittest.TestCase):
                       "--strict-evidence", "--report", str(self.synthetic_out / "evidence-strict.json")])
         self.assertEqual(strict.returncode, 1)
         self.assertIn("quote", strict.stdout)
+
+    def test_evidence_binding_rejects_wrong_block_and_hashes(self):
+        contract = runpy.run_path(str(CONTRACT))
+        page = self.document["pages"][0]
+        heading = next(block for block in page["blocks"]
+                       if block["kind"] == "heading" and "Introduction" in block["text"])
+        other = next(block for block in page["blocks"] if "L1" in block["text"])
+        result = {
+            "sources": [{"file_name": self.document["source"]["file_name"],
+                         "sha256": self.document["source"]["sha256"], "role": "primary_input"}],
+            "evidence": {"page": 1, "block_id": heading["id"], "quote": other["text"]},
+        }
+        errors, _, _ = contract["audit_evidence"](result, self.document, strict=True)
+        self.assertTrue(any("quote" in error for error in errors), errors)
+        page_only = {"evidence": {"page": 1, "quote": other["text"]}}
+        errors, _, _ = contract["audit_evidence"](page_only, self.document, strict=True)
+        self.assertFalse(any("quote" in error for error in errors), errors)
+        wrong_hash = {"evidence": {"page": 1, "block_id": heading["id"],
+                                   "quote": "1 Introduction", "file_name": "other.pdf",
+                                   "sha256": "0" * 64}}
+        errors, _, _ = contract["audit_evidence"](wrong_hash, self.document, strict=True)
+        self.assertTrue(any("SHA-256" in error for error in errors), errors)
+        wrong_primary = {"sources": [{"file_name": "other.pdf", "sha256": "0" * 64}]}
+        self.assertTrue(contract["audit_primary_sources"](wrong_primary, self.document))
+        correct_primary = {"sources": [{"file_name": self.document["source"]["file_name"],
+                                       "sha256": self.document["source"]["sha256"]}]}
+        self.assertEqual(contract["audit_primary_sources"](correct_primary, self.document), [])
+
+    def test_tablewide_columns_preserve_narrow_gaps_and_empty_cells(self):
+        parser = runpy.run_path(str(PARSER))
+        def word(text, x0, x1):
+            return {"text": text, "bbox": [x0, 0, x1, 10]}
+        intervals = [(0, 25), (52, 70), (81, 100), (110, 130), (139, 160)]
+        def row(texts, populated=None):
+            words = []
+            for index, text in enumerate(texts):
+                if text and (populated is None or index in populated):
+                    words.append(word(text, *intervals[index]))
+            return {"cells": [], "_words": words}
+        rows = [
+            row(["System", "DevEM", "DevF1", "TestEM", "TestF1"]),
+            row(["Human", "86.3", "89.0", "86.9", "89.5"]),
+            row(["", "392k", "84.1", "85.1", "85.5"]),
+        ]
+        parser["finalize_row_columns"](rows)
+        actual = [[cell["text"] for cell in item["cells"]] for item in rows]
+        self.assertEqual(actual[1], ["Human", "86.3", "89.0", "86.9", "89.5"])
+        self.assertEqual(actual[2], ["", "392k", "84.1", "85.1", "85.5"])
+        self.assertTrue(all(item["word_conservation_checked"] for item in rows))
+        self.assertTrue(all(cell["column_index"] == index for item in rows
+                            for index, cell in enumerate(item["cells"])))
+
+    def test_numeric_matrix_bottom_heading_and_side_stamp(self):
+        parser = runpy.run_path(str(PARSER))
+        numeric = {
+            "id": "p0001-b0001", "kind": "body", "page": 1,
+            "bbox": [50, 610, 300, 690], "text": "3 768 12\n6 768 12",
+            "lines": [{"text": "3 768 12"}, {"text": "6 768 12"}],
+        }
+        numeric_page = {"page": 1, "width": 600, "height": 800,
+                        "blocks": [numeric], "reading_order": [numeric["id"]]}
+        parser["classify_blocks"](numeric_page)
+        self.assertNotEqual(numeric["kind"], "footnote_candidate")
+
+        def heading_block(block_id, text, bbox, native_index):
+            return {"id": block_id, "kind": "body", "page": 1, "text": text,
+                    "continuous_text": text, "bbox": bbox, "native_index": native_index,
+                    "lines": [{"text": text, "bbox": bbox}],
+                    "source": {"page": 1, "bbox": bbox}, "uncertainty": []}
+        number = heading_block("p0001-b0002", "5", [30, 820, 40, 832], 0)
+        title = heading_block("p0001-b0003", "Ablation Studies", [45, 820, 150, 832], 1)
+        heading_page = {"page": 1, "width": 600, "height": 1000, "blocks": [number, title]}
+        parser["merge_heading_parts"](heading_page)
+        parser["order_page_blocks"](heading_page)
+        parser["classify_blocks"](heading_page)
+        self.assertEqual(number["kind"], "heading")
+        self.assertEqual(number["text"], "5 Ablation Studies")
+        self.assertEqual(number["continuous_text"], number["text"])
+        self.assertNotIn(title["id"], heading_page["reading_order"])
+
+        side = heading_block("p0001-b0004", "arXiv:0000.00000v1", [0, 100, 20, 400], 0)
+        side["lines"] = [{"text": side["text"], "bbox": side["bbox"],
+                          "words": [{"text": token, "bbox": side["bbox"]}
+                                    for token in ["arXiv:0000.00000v1", "[cs.CL]", "24", "May", "2019"]]}]
+        body = heading_block("p0001-b0005", "Body", [70, 100, 300, 130], 1)
+        side_page = {"page": 1, "width": 600, "height": 800, "blocks": [side, body]}
+        parser["mark_repeated_periphery"]([side_page])
+        parser["order_page_blocks"](side_page)
+        self.assertEqual(side["kind"], "side_peripheral")
+        self.assertIn(side["id"], side_page["peripheral_blocks"])
+        self.assertNotIn(side["id"], side_page["reading_order"])
+
+        label = heading_block("p0001-b0006", "2", [10, 20, 13, 26], 0)
+        label["lines"][0]["words"] = [{"text": "2", "bbox": label["bbox"]}]
+        target = heading_block("p0001-b0007", "http://example.com", [13.5, 21, 100, 31], 1)
+        original_words = [{"text": "http://example.com", "bbox": target["bbox"]}]
+        target["lines"][0]["words"] = original_words
+        label_page = {"page": 1, "width": 600, "height": 800, "blocks": [label, target]}
+        parser["merge_detached_line_labels"](label_page)
+        self.assertEqual(target["lines"][0]["text"], "2 http://example.com")
+        self.assertEqual(label["kind"], "merged_part")
+        self.assertEqual(label["merged_into"], target["id"])
+        self.assertEqual(target["lines"][0]["merged_label"]["block_id"], label["id"])
+        self.assertIs(target["lines"][0]["words"], original_words)
+
+    def test_output_records_parser_hash(self):
+        expected = hashlib.sha256(PARSER.read_bytes()).hexdigest()
+        self.assertEqual(self.document["source"]["parser_sha256"], expected)
+        markdown = (self.synthetic_out / "document.md").read_text(encoding="utf-8")
+        self.assertIn(expected, markdown)
+        for page in self.document["pages"]:
+            for block in page["blocks"]:
+                if block.get("merged_from"):
+                    self.assertEqual(block["continuous_text"], block["text"])
 
     def test_region_render_and_source_validation(self):
         block = self.document["pages"][0]["blocks"][0]

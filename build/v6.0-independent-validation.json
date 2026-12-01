@@ -1,0 +1,62 @@
+{
+  "status": "valid",
+  "zip_sha256": "b021024ddfb01751030d2c861b22ffd9aacc07757864adb16d981dfe04f22afb",
+  "file_count": 7,
+  "total_uncompressed_bytes": 123347,
+  "resource_limits_and_credential_scan": "passed",
+  "independent_run_directory": "C:\\Users\\27624\\.bohrium\\desktop\\prod\\sessions\\b4c58879-c102-4612-bdae-c524330cc921\\bohrium\\product-arena-08\\build\\v6-independent-de7voaet",
+  "synthetic_regressions": "layout, numeric table, continuation and region passed",
+  "result_contract": "strict valid; wrong-block quote and wrong primary hash rejected",
+  "public_paper_smoke_test": {
+    "pages": 16,
+    "regressions": "21/21",
+    "table_counts": {
+      "table-0001": {
+        "rows": 7,
+        "columns": 10
+      },
+      "table-0002": {
+        "rows": 12,
+        "columns": 5
+      },
+      "table-0003": {
+        "rows": 8,
+        "columns": 5
+      },
+      "table-0004": {
+        "rows": 8,
+        "columns": 3
+      },
+      "table-0005": {
+        "rows": 6,
+        "columns": 6
+      },
+      "table-0006": {
+        "rows": 8,
+        "columns": 7
+      },
+      "table-0007": {
+        "rows": 12,
+        "columns": 3
+      },
+      "table-0008": {
+        "rows": 8,
+        "columns": 6
+      }
+    },
+    "line_joins": 327,
+    "ambiguous_line_joins": 42,
+    "internal_token_coverage": {
+      "definition": "Multiset agreement between reconstructed bbox-layout words and pdftotext plain output; this is internal extractor consistency, not visual transcription accuracy.",
+      "bbox_word_count": 10197,
+      "raw_bbox_word_count": 10408,
+      "plain_word_count": 9842,
+      "matched_word_count": 9514,
+      "agreement": 0.9666734403576509,
+      "continuous_text_word_count": 9902,
+      "continuous_text_matched_word_count": 9769,
+      "continuous_text_agreement": 0.9925828083722821
+    }
+  },
+  "scope": "Exact-ZIP local synthetic and public-paper validation only; not an official platform score."
+}
